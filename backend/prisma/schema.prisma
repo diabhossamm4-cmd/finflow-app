@@ -1,0 +1,330 @@
+// FinFlow Production Database Schema & Ledger Architecture
+// Database Engine: PostgreSQL 16+
+// ORM: Prisma
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ==============================================================================
+// ENUMS
+// ==============================================================================
+
+enum Currency {
+  EGP
+  USD
+  EUR
+  GBP
+}
+
+enum KycStatus {
+  NOT_STARTED
+  PENDING
+  VERIFIED
+  REJECTED
+}
+
+enum TransferStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REVERSED
+}
+
+enum TransactionType {
+  DEPOSIT
+  WITHDRAWAL
+  EXCHANGE
+  TRANSFER
+  FEE
+}
+
+enum AccountType {
+  ASSET         // Company liquid assets, bank settlement accounts
+  LIABILITY     // Customer wallet balances (obligations owed to customers)
+  EQUITY        // Capital, retained earnings
+  REVENUE       // Transfer and exchange fee revenue
+  EXPENSE       // Payment gateway/network costs
+  CLEARING      // Intermediate FX and transfer clearing accounts
+}
+
+enum PostingDirection {
+  DEBIT
+  CREDIT
+}
+
+enum IdempotencyStatus {
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+// ==============================================================================
+// 1. IDENTITY & ACCESS (USER DOMAIN)
+// ==============================================================================
+
+model User {
+  id               String          @id @default(uuid()) @db.Uuid
+  fullName         String          @map("full_name") @db.VarChar(100)
+  email            String          @unique @db.VarChar(255)
+  passwordHash     String          @map("password_hash") @db.VarChar(255)
+  passwordSalt     String          @map("password_salt") @db.VarChar(64)
+  pinHash          String          @map("pin_hash") @db.VarChar(255)
+  pinSalt          String          @map("pin_salt") @db.VarChar(64)
+  kycStatus        KycStatus       @default(NOT_STARTED) @map("kyc_status")
+  kycDocumentType  String?         @map("kyc_document_type") @db.VarChar(50)
+  kycDocumentRef   String?         @map("kyc_document_ref") @db.VarChar(100)
+  createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // Relations
+  wallets          Wallet[]
+  beneficiaries    Beneficiary[]
+  transfers        Transfer[]
+  exchangeQuotes   ExchangeQuote[]
+  sessions         Session[]
+  idempotencyKeys  IdempotencyRecord[]
+  auditLogs        AuditLog[]
+
+  @@map("users")
+}
+
+model Session {
+  id           String         @id @default(uuid()) @db.Uuid
+  userId       String         @map("user_id") @db.Uuid
+  tokenHash    String         @unique @map("token_hash") @db.VarChar(64) // SHA-256 of bearer token
+  refreshToken String?        @unique @map("refresh_token") @db.VarChar(128)
+  expiresAt    DateTime       @map("expires_at") @db.Timestamptz(6)
+  revoked      Boolean        @default(false)
+  revokedAt    DateTime?      @map("revoked_at") @db.Timestamptz(6)
+  ipAddress    String?        @map("ip_address") @db.VarChar(45)
+  userAgent    String?        @map("user_agent") @db.VarChar(255)
+  createdAt    DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime       @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model RefreshToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  sessionId  String   @map("session_id") @db.Uuid
+  tokenHash  String   @unique @map("token_hash") @db.VarChar(64) // SHA-256 of raw refresh token
+  isUsed     Boolean  @default(false) @map("is_used")
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  session    Session  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+  @@index([tokenHash])
+  @@map("refresh_tokens")
+}
+
+// ==============================================================================
+// 2. WALLETS & MATERIALIZED BALANCES
+// ==============================================================================
+
+model Wallet {
+  id             String          @id @default(uuid()) @db.Uuid
+  userId         String          @map("user_id") @db.Uuid
+  status         String          @default("ACTIVE") @db.VarChar(20)
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user           User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  balances       WalletBalance[]
+  ledgerAccounts LedgerAccount[]
+
+  @@unique([userId])
+  @@map("wallets")
+}
+
+// Fast-read materialized balance projection (kept in lockstep with LedgerPostings)
+model WalletBalance {
+  id          String   @id @default(uuid()) @db.Uuid
+  walletId    String   @map("wallet_id") @db.Uuid
+  currency    Currency
+  amountCents BigInt   @default(0) @map("amount_cents") // Strictly non-negative in application & DB constraint
+  version     Int      @default(0) // Optimistic concurrency versioning
+  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  wallet      Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+
+  @@unique([walletId, currency])
+  @@index([walletId])
+  @@map("wallet_balances")
+}
+
+// ==============================================================================
+// 3. ENTERPRISE DOUBLE-ENTRY FINANCIAL LEDGER CORE
+// ==============================================================================
+
+// Chart of Accounts (Hierarchical or Segmented)
+model LedgerAccount {
+  id             String          @id @default(uuid()) @db.Uuid
+  code           String          @unique @db.VarChar(100) // e.g. "LIABILITY:USER:uuid:USD" or "REVENUE:FEE:EXCHANGE"
+  name           String          @db.VarChar(100)
+  type           AccountType
+  currency       Currency
+  walletId       String?         @map("wallet_id") @db.Uuid
+  allowNegative  Boolean         @default(false) @map("allow_negative") // Customer accounts MUST be false
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  wallet         Wallet?         @relation(fields: [walletId], references: [id], onDelete: SetNull)
+  postings       LedgerPosting[]
+
+  @@index([type, currency])
+  @@map("ledger_accounts")
+}
+
+// Immutable Financial Journal Entry (Atomic Business Event)
+model LedgerJournalEntry {
+  id             String          @id @default(uuid()) @db.Uuid
+  transactionRef String          @unique @map("transaction_ref") @db.VarChar(100) // Idempotency reference or UUID
+  type           TransactionType
+  description    String          @db.VarChar(255)
+  timestamp      DateTime        @default(now()) @db.Timestamptz(6)
+  metadata       Json?           @db.JsonB // Audit metadata, exchange rate, fee breakdown
+
+  postings       LedgerPosting[]
+
+  @@index([type, timestamp])
+  @@map("ledger_journal_entries")
+}
+
+// Atomic Debit / Credit Postings (Sum(Debit) must equal Sum(Credit) per currency in entry)
+model LedgerPosting {
+  id             String           @id @default(uuid()) @db.Uuid
+  journalEntryId String           @map("journal_entry_id") @db.Uuid
+  accountId      String           @map("account_id") @db.Uuid
+  direction      PostingDirection
+  amountCents    BigInt           @map("amount_cents") // Always positive BigInt (> 0)
+  currency       Currency
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  journalEntry   LedgerJournalEntry @relation(fields: [journalEntryId], references: [id], onDelete: Restrict)
+  account        LedgerAccount      @relation(fields: [accountId], references: [id], onDelete: Restrict)
+
+  @@index([journalEntryId])
+  @@index([accountId, createdAt])
+  @@map("ledger_postings")
+}
+
+// ==============================================================================
+// 4. TRANSFERS, RECIPIENTS & EXCHANGE
+// ==============================================================================
+
+model Beneficiary {
+  id                String     @id @default(uuid()) @db.Uuid
+  userId            String     @map("user_id") @db.Uuid
+  name              String     @db.VarChar(100)
+  type              String     @default("BANK") @db.VarChar(20) // INTERNAL or BANK
+  accountIdentifier String     @map("account_identifier") @db.VarChar(50) // IBAN, Account Number, or Wallet ID
+  country           String     @db.VarChar(3) // ISO 3166-1 alpha-3 (e.g. USA, EGY, GBR)
+  currency          Currency
+  bankName          String?    @map("bank_name") @db.VarChar(100)
+  status            String     @default("ACTIVE") @db.VarChar(20)
+  createdAt         DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime   @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transfers         Transfer[]
+
+  @@unique([userId, accountIdentifier, currency], name: "uq_user_account_currency")
+  @@index([userId, status])
+  @@map("beneficiaries")
+}
+
+model ExchangeQuote {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  fromCurrency      Currency @map("from_currency")
+  toCurrency        Currency @map("to_currency")
+  sourceAmountCents BigInt   @map("source_amount_cents")
+  exchangeRate      Decimal  @map("exchange_rate") @db.Decimal(18, 6)
+  feeCents          BigInt   @map("fee_cents")
+  targetAmountCents BigInt   @map("target_amount_cents")
+  expiresAt         DateTime @map("expires_at") @db.Timestamptz(6)
+  used              Boolean  @default(false)
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, used, expiresAt])
+  @@index([userId, fromCurrency, used, createdAt])
+  @@map("exchange_quotes")
+}
+
+model Transfer {
+  id                String         @id @default(uuid()) @db.Uuid
+  userId            String         @map("user_id") @db.Uuid
+  beneficiaryId     String         @map("beneficiary_id") @db.Uuid
+  sourceCurrency    Currency       @map("source_currency")
+  targetCurrency    Currency       @map("target_currency")
+  sourceAmountCents BigInt         @map("source_amount_cents")
+  feeCents          BigInt         @map("fee_cents")
+  targetAmountCents BigInt         @map("target_amount_cents")
+  exchangeRate      Decimal        @map("exchange_rate") @db.Decimal(18, 6)
+  status            TransferStatus @default(PENDING)
+  reference         String?        @db.VarChar(100)
+  idempotencyKey    String?        @map("idempotency_key") @db.VarChar(64)
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user              User           @relation(fields: [userId], references: [id])
+  beneficiary       Beneficiary    @relation(fields: [beneficiaryId], references: [id])
+
+  @@unique([userId, idempotencyKey], name: "uq_transfers_user_idempotency_key")
+  @@index([userId, status])
+  @@index([userId, sourceCurrency, status, createdAt])
+  @@map("transfers")
+}
+
+// ==============================================================================
+// 5. IDEMPOTENCY & AUDIT INFRASTRUCTURE
+// ==============================================================================
+
+model IdempotencyRecord {
+  key          String            @db.VarChar(64)
+  userId       String            @map("user_id") @db.Uuid
+  endpoint     String            @db.VarChar(150)
+  requestHash  String            @map("request_hash") @db.VarChar(64) // SHA-256 of request payload
+  status       IdempotencyStatus @default(PROCESSING)
+  statusCode   Int?              @map("status_code")
+  responseBody Json?             @map("response_body") @db.JsonB
+  expiresAt    DateTime          @map("expires_at") @db.Timestamptz(6) // Auto-clearing TTL prevents zombie locks
+  createdAt    DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user         User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, key])
+  @@index([status, expiresAt])
+  @@map("idempotency_records")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @map("user_id") @db.Uuid
+  action     String   @db.VarChar(100) // e.g. "AUTH_LOGIN", "TRANSFER_CONFIRMED", "KYC_SUBMITTED"
+  ipAddress  String?  @map("ip_address") @db.VarChar(45)
+  userAgent  String?  @map("user_agent") @db.VarChar(255)
+  payload    Json?    @db.JsonB
+  timestamp  DateTime @default(now()) @db.Timestamptz(6)
+
+  user       User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId, action, timestamp])
+  @@map("audit_logs")
+}

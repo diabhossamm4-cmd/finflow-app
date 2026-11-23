@@ -1,0 +1,74 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Production & Build outputs
+dist/
+*/dist/
+build/
+*/build/
+web-build/
+*.tsbuildinfo
+
+# Expo & React Native
+.expo/
+expo-env.d.ts
+.kotlin/
+*.orig.*
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+.metro-health-check*
+
+# Environment and sensitive files
+.env
+.env.local
+.env.*.local
+mobile/.env
+backend/.env
+!.env.example
+!mobile/.env.example
+!backend/.env.example
+
+# Local SQLite databases
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+finflow.sqlite*
+
+# Logs & Debugging
+*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+# Editor configurations
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+
+# Internal agent pipeline files (keep git repo focused on application code)
+agents/
+scripts/
+docs/workflow-state.json
+docs/WORKFLOW_STATUS.md
+
+# Legacy Phase 1 Prototype (Focus repository strictly on NestJS Backend & Expo Mobile)
+server/
+client/
+tests/
+
+# Ignore all Markdown files and docs (Keep only README.md)
+docs/
+*.md
+**/*.md
+!README.md
+!**/README.md
+

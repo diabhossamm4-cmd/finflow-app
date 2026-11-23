@@ -1,0 +1,25 @@
+{
+  "name": "finflow-fintech-mvp",
+  "version": "1.0.0",
+  "description": "FinFlow FinTech MVP - Multi-Currency Wallet & Money Transfer Platform",
+  "type": "module",
+  "scripts": {
+    "start": "npm --prefix backend run start:dev",
+    "backend": "npm --prefix backend run start:dev",
+    "mobile": "npm --prefix mobile start",
+    "mobile:clear": "npm --prefix mobile run start:clear",
+    "mobile:tunnel": "npm --prefix mobile run start:tunnel",
+    "test:backend": "npm --prefix backend test",
+    "test:mobile": "npm --prefix mobile test",
+    "test": "npm --prefix backend test"
+  },
+  "keywords": [
+    "fintech",
+    "wallet",
+    "multi-currency",
+    "transfers",
+    "idempotency"
+  ],
+  "author": "Hossam Diab",
+  "license": "MIT"
+}

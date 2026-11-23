@@ -1,0 +1,38 @@
+{
+  "name": "finflow-backend",
+  "version": "1.0.0",
+  "description": "FinFlow Enterprise FinTech Backend - NestJS + TypeScript + Prisma + PostgreSQL",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "start": "tsc && node dist/src/main.js",
+    "start:dev": "tsc && node dist/src/main.js",
+    "test:ledger": "node --test tests/ledger-invariants.test.js",
+    "test:deposit-regression": "node --test tests/deposit-http.regression.js",
+    "test:exchange-regression": "node --test tests/exchange-http.regression.js",
+    "test:transfer-regression": "node --test tests/transfer-http.regression.js",
+    "test:beneficiary-regression": "node --test tests/beneficiary-http.regression.js",
+    "test:kyc-regression": "node --test tests/kyc-http.regression.js",
+    "test": "node --test --test-concurrency=1 tests/*.test.js"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.6.0",
+    "@nestjs/core": "^12.6.0",
+    "@nestjs/platform-express": "^12.6.0",
+    "@nestjs/swagger": "^12.1.2",
+    "argon2": "^0.45.2",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "jsonwebtoken": "^9.0.3",
+    "pg": "^8.23.1",
+    "reflect-metadata": "^0.2.2",
+    "rxjs": "^7.8.2",
+    "swagger-ui-express": "^5.0.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.23.15",
+    "typescript": "^6.0.3"
+  }
+}
