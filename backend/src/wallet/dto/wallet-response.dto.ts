@@ -25,3 +25,17 @@ export interface DepositResponseDto {
   status: string;
   isCached?: boolean;
 }
+
+/**
+ * Formats minor units (cents / integer units) to a formatted decimal string (e.g. 10050n -> "100.50").
+ * Guarantees zero floating-point math inaccuracies (IEEE-754).
+ */
+export function formatMinorUnits(cents: bigint | number | string, currency?: string): string {
+  const big = BigInt(cents || 0n);
+  const isNeg = big < 0n;
+  const abs = isNeg ? -big : big;
+  const whole = abs / 100n;
+  const frac = (abs % 100n).toString().padStart(2, '0');
+  const formatted = `${isNeg ? '-' : ''}${whole}.${frac}`;
+  return currency ? `${formatted} ${currency.toUpperCase()}` : formatted;
+}

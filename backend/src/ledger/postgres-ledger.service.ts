@@ -1,16 +1,48 @@
 import pg from 'pg';
 import crypto from 'node:crypto';
-import { LedgerValidator, LedgerValidationError } from './ledger-validator.js';
+import { LedgerValidator, LedgerPostingValidationEntry, JournalEntryValidationInput, AccountBalanceValidationInfo } from './ledger-validator.js';
+
+export interface CreateAccountOptions {
+  code: string;
+  name: string;
+  type: string;
+  currency: string;
+  walletId?: string | null;
+  allowNegative?: boolean;
+}
+
+export interface LedgerPostingInput extends LedgerPostingValidationEntry {
+  accountCode: string;
+  direction: 'DEBIT' | 'CREDIT' | string;
+  amountCents: string | bigint | number;
+  currency: string;
+}
+
+export interface JournalEntryInput extends JournalEntryValidationInput {
+  transactionRef: string;
+  type: string;
+  description: string;
+  metadata?: Record<string, any>;
+  postings: LedgerPostingInput[];
+}
+
+export interface JournalEntryExecutionResult {
+  isCached: boolean;
+  statusCode: number;
+  body: any;
+}
 
 export class PostgresLedgerService {
+  public pool: pg.Pool;
+
   /**
-   * @param {pg.Pool} pool
+   * @param pool
    */
-  constructor(pool) {
+  constructor(pool: pg.Pool) {
     this.pool = pool;
   }
 
-  computeHash(payload) {
+  computeHash(payload: any): string {
     const serialized = JSON.stringify(payload || {}, (key, value) =>
       typeof value === 'bigint' ? value.toString() : value
     );
@@ -20,7 +52,8 @@ export class PostgresLedgerService {
   /**
    * Creates an account in the ledger_accounts table (idempotent).
    */
-  async createAccount(client, { code, name, type, currency, walletId = null, allowNegative = false }) {
+  async createAccount(client: pg.PoolClient | pg.Client, options: CreateAccountOptions): Promise<any> {
+    const { code, name, type, currency, walletId = null, allowNegative = false } = options;
     const query = `
       INSERT INTO ledger_accounts (id, code, name, type, currency, wallet_id, allow_negative, created_at)
       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, NOW())
@@ -37,8 +70,13 @@ export class PostgresLedgerService {
   /**
    * Records an atomic, balanced, double-entry journal entry with real PostgreSQL row-level locks.
    */
-  async recordJournalEntry(dto, idempotencyKey = null, userId = null, clientParam = null) {
-    const client = clientParam || await this.pool.connect();
+  async recordJournalEntry(
+    dto: JournalEntryInput,
+    idempotencyKey: string | null = null,
+    userId: string | null = null,
+    clientParam: pg.PoolClient | null = null
+  ): Promise<JournalEntryExecutionResult> {
+    const client: pg.PoolClient = clientParam || await this.pool.connect();
     const ownsClient = !clientParam;
 
     try {
@@ -55,7 +93,7 @@ export class PostgresLedgerService {
       if (idempotencyKey && userId) {
         const hash = this.computeHash(dto);
         let acquired = false;
-        let record = null;
+        let record: any = null;
 
         while (!acquired) {
           // Attempt atomic insert with ON CONFLICT DO NOTHING
@@ -110,7 +148,7 @@ export class PostgresLedgerService {
 
       // 2. Row-Level Locks (SELECT FOR UPDATE) on all involved accounts in deterministic order to prevent deadlocks
       const distinctCodes = [...new Set(dto.postings.map(p => p.accountCode))].sort();
-      const accountsMap = new Map();
+      const accountsMap = new Map<string, any>();
 
       for (const code of distinctCodes) {
         const res = await client.query(`
@@ -127,7 +165,7 @@ export class PostgresLedgerService {
       }
 
       // Also lock and fetch materialized balances for customer liability accounts
-      const balancesMap = new Map();
+      const balancesMap = new Map<string, { balanceId: string; currentBalanceCents: bigint }>();
       for (const [code, acct] of accountsMap.entries()) {
         if (acct.type === 'LIABILITY' && acct.wallet_id) {
           const balRes = await client.query(`
@@ -147,7 +185,7 @@ export class PostgresLedgerService {
       }
 
       // 3. Double-Entry Invariant Validation
-      const validatorAccounts = new Map();
+      const validatorAccounts = new Map<string, AccountBalanceValidationInfo>();
       for (const [code, acct] of accountsMap.entries()) {
         const balInfo = balancesMap.get(code);
         validatorAccounts.set(code, {

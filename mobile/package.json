@@ -10,7 +10,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsx --test tests/*.test.js"
+    "test": "npx tsx --test tests/*.test.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.4",

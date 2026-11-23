@@ -1,8 +1,31 @@
 // Double-Entry Ledger Mathematical Invariant Validator
 // Enforces: Sum(Debits) === Sum(Credits) per currency in every Journal Entry
 
+export interface LedgerPostingValidationEntry {
+  amountCents: string | bigint | number;
+  direction: 'DEBIT' | 'CREDIT' | string;
+  currency: string;
+  accountCode: string;
+}
+
+export interface JournalEntryValidationInput {
+  transactionRef: string;
+  type?: string;
+  description?: string;
+  postings: LedgerPostingValidationEntry[];
+}
+
+export interface AccountBalanceValidationInfo {
+  currency: string;
+  allowNegative: boolean;
+  type?: string;
+  currentBalanceCents?: bigint;
+}
+
 export class LedgerValidationError extends Error {
-  constructor(message, details = {}) {
+  public details: Record<string, any>;
+
+  constructor(message: string, details: Record<string, any> = {}) {
     super(message);
     this.name = 'LedgerValidationError';
     this.details = details;
@@ -12,32 +35,41 @@ export class LedgerValidationError extends Error {
 export class LedgerValidator {
   /**
    * Validates that an atomic journal entry strictly complies with double-entry invariants.
-   * @param {Object} journalEntry - { transactionRef, type, description, postings: [...] }
-   * @param {Map<string, Object>} currentAccountBalances - accountCode -> { currentBalance, allowNegative, type, currency }
+   * @param journalEntry - { transactionRef, type, description, postings: [...] }
+   * @param currentAccountBalances - accountCode -> { currentBalance, allowNegative, type, currency }
    */
-  static validateJournalEntry(journalEntry, currentAccountBalances = new Map()) {
+  static validateJournalEntry(
+    journalEntry: JournalEntryValidationInput,
+    currentAccountBalances: Map<string, AccountBalanceValidationInfo> = new Map()
+  ): boolean {
     if (!journalEntry.transactionRef) {
       throw new LedgerValidationError('Journal entry must have a unique transactionRef');
     }
 
     if (!Array.isArray(journalEntry.postings) || journalEntry.postings.length < 2) {
-      throw new LedgerValidationError('Journal entry must contain at least two postings to satisfy double-entry accounting', {
-        postingsCount: journalEntry.postings?.length || 0
-      });
+      throw new LedgerValidationError(
+        'Journal entry must contain at least two postings to satisfy double-entry accounting',
+        {
+          postingsCount: journalEntry.postings?.length || 0
+        }
+      );
     }
 
     // Currency -> { debits: BigInt, credits: BigInt }
-    const currencyTotals = new Map();
+    const currencyTotals = new Map<string, { debits: bigint; credits: bigint }>();
 
     for (let i = 0; i < journalEntry.postings.length; i++) {
       const p = journalEntry.postings[i];
       const amount = BigInt(p.amountCents);
 
       if (amount <= 0n) {
-        throw new LedgerValidationError(`Posting at index ${i} has non-positive amount: ${p.amountCents}. All amounts must be strictly > 0`, {
-          index: i,
-          amountCents: p.amountCents
-        });
+        throw new LedgerValidationError(
+          `Posting at index ${i} has non-positive amount: ${p.amountCents}. All amounts must be strictly > 0`,
+          {
+            index: i,
+            amountCents: p.amountCents
+          }
+        );
       }
 
       if (!['DEBIT', 'CREDIT'].includes(p.direction)) {
@@ -49,7 +81,7 @@ export class LedgerValidator {
         currencyTotals.set(cur, { debits: 0n, credits: 0n });
       }
 
-      const totals = currencyTotals.get(cur);
+      const totals = currencyTotals.get(cur)!;
       if (p.direction === 'DEBIT') {
         totals.debits += amount;
       } else {
@@ -58,9 +90,11 @@ export class LedgerValidator {
 
       // Check account negative balance restriction
       if (currentAccountBalances.has(p.accountCode)) {
-        const acct = currentAccountBalances.get(p.accountCode);
+        const acct = currentAccountBalances.get(p.accountCode)!;
         if (acct.currency !== p.currency) {
-          throw new LedgerValidationError(`Currency mismatch on account ${p.accountCode}: account is ${acct.currency}, posting is ${p.currency}`);
+          throw new LedgerValidationError(
+            `Currency mismatch on account ${p.accountCode}: account is ${acct.currency}, posting is ${p.currency}`
+          );
         }
 
         // For Liabilities (customer wallets):

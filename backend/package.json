@@ -8,13 +8,13 @@
     "build": "tsc",
     "start": "tsc && node dist/src/main.js",
     "start:dev": "tsc && node dist/src/main.js",
-    "test:ledger": "node --test tests/ledger-invariants.test.js",
-    "test:deposit-regression": "node --test tests/deposit-http.regression.js",
-    "test:exchange-regression": "node --test tests/exchange-http.regression.js",
-    "test:transfer-regression": "node --test tests/transfer-http.regression.js",
-    "test:beneficiary-regression": "node --test tests/beneficiary-http.regression.js",
-    "test:kyc-regression": "node --test tests/kyc-http.regression.js",
-    "test": "node --test --test-concurrency=1 tests/*.test.js"
+    "test:ledger": "tsx --test tests/ledger-invariants.test.ts",
+    "test:deposit-regression": "tsx --test tests/deposit-http.regression.ts",
+    "test:exchange-regression": "tsx --test tests/exchange-http.regression.ts",
+    "test:transfer-regression": "tsx --test tests/transfer-http.regression.ts",
+    "test:beneficiary-regression": "tsx --test tests/beneficiary-http.regression.ts",
+    "test:kyc-regression": "tsx --test tests/kyc-http.regression.ts",
+    "test": "tsx --test --test-concurrency=1 tests/*.test.ts"
   },
   "dependencies": {
     "@nestjs/common": "^12.6.0",
