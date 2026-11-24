@@ -10,11 +10,11 @@ interface BalanceCardProps {
   onAddMoney?: () => void;
 }
 
-const CURRENCY_META: Record<string, { symbol: string; name: string; color: string }> = {
-  USD: { symbol: '$', name: 'US Dollar', color: '#10B981' },
-  EUR: { symbol: '€', name: 'Euro', color: '#3B82F6' },
-  GBP: { symbol: '£', name: 'British Pound', color: '#8B5CF6' },
-  EGP: { symbol: 'E£', name: 'Egyptian Pound', color: '#F59E0B' }
+const CURRENCY_META: Record<string, { symbol: string; name: string; badgeBg: string; textCol: string }> = {
+  USD: { symbol: '$', name: 'US Dollar', badgeBg: 'bg-emerald-500/10 border-emerald-500/30', textCol: 'text-emerald-400' },
+  EUR: { symbol: '€', name: 'Euro', badgeBg: 'bg-indigo-500/10 border-indigo-500/30', textCol: 'text-indigo-400' },
+  GBP: { symbol: '£', name: 'British Pound', badgeBg: 'bg-purple-500/10 border-purple-500/30', textCol: 'text-purple-400' },
+  EGP: { symbol: 'E£', name: 'Egyptian Pound', badgeBg: 'bg-amber-500/10 border-amber-500/30', textCol: 'text-amber-400' }
 };
 
 export const BalanceCard: React.FC<BalanceCardProps> = ({
@@ -26,7 +26,8 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
   const meta = CURRENCY_META[currency.toUpperCase()] || {
     symbol: currency,
     name: currency,
-    color: '#64748B'
+    badgeBg: 'bg-slate-700/20 border-slate-700',
+    textCol: 'text-slate-300'
   };
 
   const displayBalance = formatMinorUnits(amountCents);
@@ -36,60 +37,39 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
       <View
         accessibilityRole="summary"
         accessibilityLabel={`Primary Balance: ${displayBalance} ${currency}`}
-        style={{
-          backgroundColor: '#1E293B',
-          borderRadius: 16,
-          padding: 24,
-          marginBottom: 20,
-          borderWidth: 1,
-          borderColor: '#334155'
-        }}
+        className="w-full bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-7 mb-6 shadow-sm dark:shadow-xl relative overflow-hidden"
       >
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-            <View
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                backgroundColor: meta.color + '25',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginRight: 10
-              }}
-            >
-              <Text style={{ color: meta.color, fontSize: 18, fontWeight: 'bold' }}>
+        {/* Subtle decorative glow */}
+        <View className="absolute -right-8 -top-8 w-36 h-36 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none" />
+
+        <View className="flex-row justify-between items-center mb-5">
+          <View className="flex-row items-center">
+            <View className={`w-11 h-11 rounded-2xl items-center justify-center mr-3 border ${meta.badgeBg}`}>
+              <Text className={`text-xl font-black ${meta.textCol}`}>
                 {meta.symbol}
               </Text>
             </View>
             <View>
-              <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+              <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
                 {meta.name}
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 12 }}>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
                 Primary Account • {currency}
               </Text>
             </View>
           </View>
 
-          <View
-            style={{
-              backgroundColor: '#10B98120',
-              paddingHorizontal: 8,
-              paddingVertical: 4,
-              borderRadius: 6
-            }}
-          >
-            <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '700' }}>
-              ACTIVE
+          <View className="bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 rounded-full">
+            <Text className="text-emerald-600 dark:text-emerald-400 text-[11px] font-extrabold tracking-wider uppercase">
+              Active
             </Text>
           </View>
         </View>
 
-        <Text style={{ color: '#94A3B8', fontSize: 13, marginBottom: 4 }}>
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
           Available Balance
         </Text>
-        <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '800', letterSpacing: -0.5, marginBottom: 16 }}>
+        <Text className="text-slate-900 dark:text-white text-3xl sm:text-4xl font-black tracking-tight mb-5">
           {meta.symbol} {displayBalance}
         </Text>
 
@@ -98,15 +78,9 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={`Add money to ${currency} wallet`}
             onPress={onAddMoney}
-            style={{
-              backgroundColor: '#3B82F6',
-              paddingVertical: 12,
-              borderRadius: 8,
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
+            className="w-full bg-indigo-600 active:bg-indigo-700 py-3.5 rounded-xl items-center justify-center shadow-md shadow-indigo-600/30"
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>
+            <Text className="text-white text-sm font-bold tracking-wide">
               + Add Money
             </Text>
           </TouchableOpacity>
@@ -120,46 +94,26 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
     <View
       accessibilityRole="summary"
       accessibilityLabel={`${meta.name} Balance: ${displayBalance} ${currency}`}
-      style={{
-        backgroundColor: '#1E293B',
-        borderRadius: 12,
-        padding: 16,
-        marginBottom: 12,
-        borderWidth: 1,
-        borderColor: '#334155',
-        flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center'
-      }}
+      className="w-full bg-white dark:bg-slate-900/70 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-4 sm:p-5 mb-3 flex-row justify-between items-center shadow-sm dark:shadow-none"
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <View
-          style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
-            backgroundColor: meta.color + '20',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginRight: 12
-          }}
-        >
-          <Text style={{ color: meta.color, fontSize: 18, fontWeight: 'bold' }}>
+      <View className="flex-row items-center">
+        <View className={`w-10 h-10 rounded-xl items-center justify-center mr-3.5 border ${meta.badgeBg}`}>
+          <Text className={`text-lg font-bold ${meta.textCol}`}>
             {meta.symbol}
           </Text>
         </View>
         <View>
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>
+          <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
             {currency}
           </Text>
-          <Text style={{ color: '#94A3B8', fontSize: 13 }}>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
             {meta.name}
           </Text>
         </View>
       </View>
 
-      <View style={{ alignItems: 'flex-end' }}>
-        <Text style={{ color: '#FFFFFF', fontSize: 17, fontWeight: '700' }}>
+      <View className="items-end">
+        <Text className="text-slate-900 dark:text-white text-base sm:text-lg font-black tracking-tight">
           {displayBalance}
         </Text>
         {onAddMoney && (
@@ -167,9 +121,9 @@ export const BalanceCard: React.FC<BalanceCardProps> = ({
             accessibilityRole="button"
             accessibilityLabel={`Deposit ${currency}`}
             onPress={onAddMoney}
-            style={{ marginTop: 4 }}
+            className="mt-1 py-0.5 px-2 active:opacity-75"
           >
-            <Text style={{ color: '#3B82F6', fontSize: 13, fontWeight: '600' }}>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
               + Deposit
             </Text>
           </TouchableOpacity>

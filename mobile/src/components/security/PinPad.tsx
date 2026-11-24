@@ -2,195 +2,150 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
 
 interface PinPadProps {
-  title?: string;
-  subtitle?: string;
-  isConfirmMode?: boolean;
   onComplete: (pin: string) => void;
   onCancel?: () => void;
+  title?: string;
+  subtitle?: string;
   error?: string;
+  isConfirmMode?: boolean;
 }
 
-/**
- * High-Security 4-Digit PIN Pad
- * Invariants:
- * 1. PIN digits exist strictly in transient React component state.
- * 2. Never persisted to SecureStore, AsyncStorage, Zustand, or logs.
- * 3. Delivers clean 4-digit PIN string to onComplete callback.
- */
+const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
+
 export const PinPad: React.FC<PinPadProps> = ({
-  title = 'Enter Security PIN',
-  subtitle = 'Enter your 4-digit security PIN',
-  isConfirmMode = false,
   onComplete,
   onCancel,
-  error: externalError
+  title = 'Enter Security PIN',
+  subtitle = 'Authorize financial transaction',
+  error,
+  isConfirmMode = false
 }) => {
   const [pin, setPin] = useState('');
-  const [confirmPin, setConfirmPin] = useState('');
-  const [step, setStep] = useState<'create' | 'confirm'>(isConfirmMode ? 'create' : 'confirm');
-  const [localError, setLocalError] = useState<string | null>(null);
+  const [firstPin, setFirstPin] = useState('');
+  const [confirmStep, setConfirmStep] = useState(false);
+  const [internalError, setInternalError] = useState<string | null>(null);
 
-  const activePin = step === 'create' ? pin : confirmPin;
+  const displayError = error || internalError;
 
-  const handleDigitPress = (digit: string) => {
-    setLocalError(null);
-    if (activePin.length >= 4) return;
-
-    const newPin = activePin + digit;
-
-    if (step === 'create') {
-      setPin(newPin);
-      if (newPin.length === 4) {
-        if (isConfirmMode) {
-          setTimeout(() => {
-            setStep('confirm');
-          }, 150);
-        } else {
-          onComplete(newPin);
-        }
-      }
-    } else {
-      setConfirmPin(newPin);
-      if (newPin.length === 4) {
-        if (isConfirmMode && newPin !== pin) {
-          setLocalError('PIN codes do not match. Please try again.');
-          setTimeout(() => {
-            setPin('');
-            setConfirmPin('');
-            setStep('create');
-          }, 800);
-        } else {
-          onComplete(isConfirmMode ? pin : newPin);
-        }
-      }
-    }
-  };
-
-  const handleBackspace = () => {
-    setLocalError(null);
-    if (step === 'create') {
+  const handleDigit = (digit: string) => {
+    if (digit === '⌫') {
       setPin((prev) => prev.slice(0, -1));
-    } else {
-      setConfirmPin((prev) => prev.slice(0, -1));
+      setInternalError(null);
+      return;
+    }
+
+    if (pin.length >= 4) return;
+
+    const nextPin = pin + digit;
+    setPin(nextPin);
+    setInternalError(null);
+
+    if (nextPin.length === 4) {
+      if (isConfirmMode && !confirmStep) {
+        setFirstPin(nextPin);
+        setPin('');
+        setConfirmStep(true);
+      } else if (isConfirmMode && confirmStep) {
+        if (nextPin === firstPin) {
+          onComplete(nextPin);
+        } else {
+          setInternalError('PINs do not match. Please re-enter.');
+          setPin('');
+          setConfirmStep(false);
+          setFirstPin('');
+        }
+      } else {
+        onComplete(nextPin);
+      }
     }
   };
-
-  const currentDisplayError = localError || externalError;
 
   return (
-    <View style={{ alignItems: 'center', width: '100%', paddingVertical: 16 }}>
-      <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginBottom: 6 }}>
-        {step === 'confirm' && isConfirmMode ? 'Confirm Security PIN' : title}
+    <View className="items-center w-full max-w-xs mx-auto">
+      <Text className="text-white text-xl font-bold tracking-tight mb-1 text-center">
+        {confirmStep ? 'Confirm Security PIN' : title}
+      </Text>
+      <Text className="text-slate-400 text-xs mb-6 text-center font-medium">
+        {confirmStep ? 'Re-enter your 4-digit PIN to confirm' : subtitle}
       </Text>
 
-      <Text style={{ color: '#94A3B8', fontSize: 14, marginBottom: 24, textAlign: 'center' }}>
-        {step === 'confirm' && isConfirmMode ? 'Re-enter your 4-digit PIN to confirm' : subtitle}
-      </Text>
-
-      {/* 4 PIN Dots */}
-      <View style={{ flexDirection: 'row', gap: 16, marginBottom: 24 }}>
+      {/* PIN Dots */}
+      <View className="flex-row gap-4 mb-6">
         {[0, 1, 2, 3].map((index) => {
-          const isFilled = activePin.length > index;
+          const isFilled = pin.length > index;
           return (
             <View
               key={index}
-              style={{
-                width: 16,
-                height: 16,
-                borderRadius: 8,
-                backgroundColor: isFilled ? '#3B82F6' : '#334155',
-                borderWidth: 1,
-                borderColor: isFilled ? '#60A5FA' : '#475569'
-              }}
+              className={`w-4 h-4 rounded-full transition-all ${
+                displayError
+                  ? 'bg-rose-500'
+                  : isFilled
+                  ? 'bg-indigo-500 shadow-md shadow-indigo-500/40'
+                  : 'bg-slate-800 border border-slate-700'
+              }`}
             />
           );
         })}
       </View>
 
       {/* Error Message */}
-      {currentDisplayError ? (
-        <Text style={{ color: '#EF4444', fontSize: 13, marginBottom: 16, textAlign: 'center' }}>
-          {currentDisplayError}
+      {displayError ? (
+        <Text
+          accessibilityLiveRegion="assertive"
+          className="text-rose-400 text-xs font-semibold mb-4 text-center"
+        >
+          {displayError}
         </Text>
-      ) : (
-        <View style={{ height: 32 }} />
-      )}
+      ) : null}
 
-      {/* Numeric Keypad (1-9, Back, 0) */}
-      <View style={{ width: '80%', maxWidth: 280, gap: 12 }}>
-        {[
-          ['1', '2', '3'],
-          ['4', '5', '6'],
-          ['7', '8', '9'],
-          ['CANCEL', '0', 'DEL']
-        ].map((row, rowIndex) => (
-          <View key={rowIndex} style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-            {row.map((item) => {
-              if (item === 'CANCEL') {
-                return (
-                  <TouchableOpacity
-                    key={item}
-                    accessibilityRole="button"
-                    accessibilityLabel="Cancel PIN entry"
-                    onPress={onCancel}
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: 32,
-                      alignItems: 'center',
-                      justifyContent: 'center'
-                    }}
-                  >
-                    {onCancel ? (
-                      <Text style={{ color: '#64748B', fontSize: 13, fontWeight: '500' }}>Cancel</Text>
-                    ) : null}
-                  </TouchableOpacity>
-                );
-              }
+      {/* Numeric Keypad */}
+      <View className="flex-row flex-wrap w-64 justify-between gap-y-3">
+        {DIGITS.map((digit, index) => {
+          if (digit === '') {
+            return <View key={index} className="w-18 h-18" />;
+          }
 
-              if (item === 'DEL') {
-                return (
-                  <TouchableOpacity
-                    key={item}
-                    accessibilityRole="button"
-                    accessibilityLabel="Delete last digit"
-                    onPress={handleBackspace}
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: 32,
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      backgroundColor: '#1E293B'
-                    }}
-                  >
-                    <Text style={{ color: '#94A3B8', fontSize: 15, fontWeight: '600' }}>⌫</Text>
-                  </TouchableOpacity>
-                );
-              }
+          const isBackspace = digit === '⌫';
 
-              return (
-                <TouchableOpacity
-                  key={item}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Key ${item}`}
-                  onPress={() => handleDigitPress(item)}
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: '#1E293B'
-                  }}
-                >
-                  <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '600' }}>{item}</Text>
-                </TouchableOpacity>
-              );
-            })}
-          </View>
-        ))}
+          return (
+            <TouchableOpacity
+              key={index}
+              accessibilityRole="button"
+              accessibilityLabel={isBackspace ? 'Backspace' : `Digit ${digit}`}
+              onPress={() => handleDigit(digit)}
+              className={`w-18 h-18 rounded-2xl items-center justify-center active:scale-95 transition-all ${
+                isBackspace
+                  ? 'bg-slate-900/60 border border-slate-800'
+                  : 'bg-slate-900 border border-slate-800/80 active:bg-indigo-600/20'
+              }`}
+            >
+              <Text
+                className={`font-black ${
+                  isBackspace
+                    ? 'text-slate-400 text-lg'
+                    : 'text-white text-2xl'
+                }`}
+              >
+                {digit}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
       </View>
+
+      {/* Cancel Action */}
+      {onCancel && (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Cancel PIN entry"
+          onPress={onCancel}
+          className="mt-6 py-2 px-4 active:opacity-75"
+        >
+          <Text className="text-slate-400 text-xs font-bold uppercase tracking-wider">
+            Cancel
+          </Text>
+        </TouchableOpacity>
+      )}
     </View>
   );
 };

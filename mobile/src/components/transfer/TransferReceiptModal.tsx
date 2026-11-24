@@ -27,128 +27,76 @@ export const TransferReceiptModal: React.FC<TransferReceiptModalProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onDone}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.8)', justifyContent: 'center', padding: 20 }}>
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderRadius: 24,
-            padding: 24,
-            borderWidth: 1,
-            borderColor: '#10B98140'
-          }}
-        >
+      <View className="flex-1 bg-black/80 justify-center items-center p-5">
+        <View className="w-full max-w-sm bg-slate-900 border border-emerald-500/30 rounded-3xl p-6 shadow-2xl">
           {/* Success Check Icon */}
-          <View
-            style={{
-              width: 64,
-              height: 64,
-              borderRadius: 32,
-              backgroundColor: '#10B98120',
-              alignItems: 'center',
-              justifyContent: 'center',
-              alignSelf: 'center',
-              marginBottom: 16
-            }}
-          >
-            <Text style={{ color: '#10B981', fontSize: 32, fontWeight: 'bold' }}>✓</Text>
+          <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center self-center mb-4">
+            <Text className="text-emerald-400 text-3xl font-black">✓</Text>
           </View>
 
-          <Text
-            style={{
-              color: '#FFFFFF',
-              fontSize: 22,
-              fontWeight: '800',
-              textAlign: 'center',
-              marginBottom: 4
-            }}
-          >
+          <Text className="text-white text-2xl font-black tracking-tight text-center mb-1">
             Transfer Completed!
           </Text>
 
-          <Text
-            style={{
-              color: '#94A3B8',
-              fontSize: 14,
-              textAlign: 'center',
-              marginBottom: 20
-            }}
-          >
+          <Text className="text-slate-400 text-xs text-center mb-5 font-medium">
             Your transfer was executed and settled authoritatively.
           </Text>
 
           {/* Transaction Metadata Details */}
-          <ScrollView style={{ maxHeight: 300, marginBottom: 20 }} showsVerticalScrollIndicator={false}>
-            <View
-              style={{
-                backgroundColor: '#1E293B',
-                borderRadius: 14,
-                padding: 16,
-                borderWidth: 1,
-                borderColor: '#334155'
-              }}
-            >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Recipient</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+          <ScrollView className="max-h-72 mb-5" showsVerticalScrollIndicator={false}>
+            <View className="bg-slate-950/80 rounded-2xl p-4 border border-slate-800">
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Recipient</Text>
+                <Text className="text-white text-xs font-bold">
                   {transfer.beneficiaryName}
                 </Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Amount Sent</Text>
-                <Text style={{ color: '#10B981', fontSize: 15, fontWeight: '700' }}>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Amount Sent</Text>
+                <Text className="text-emerald-400 text-xs font-black">
                   {formattedAmount}
                 </Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Platform Fee</Text>
-                <Text style={{ color: '#CBD5E1', fontSize: 13 }}>{formattedFee}</Text>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Platform Fee</Text>
+                <Text className="text-slate-400 text-xs">{formattedFee}</Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Total Debited</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Total Debited</Text>
+                <Text className="text-white text-xs font-extrabold">
                   {totalDebited}
                 </Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Status</Text>
-                <View
-                  style={{
-                    backgroundColor: '#10B98120',
-                    paddingHorizontal: 8,
-                    paddingVertical: 2,
-                    borderRadius: 6
-                  }}
-                >
-                  <Text style={{ color: '#10B981', fontSize: 11, fontWeight: '700' }}>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Status</Text>
+                <View className="bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                  <Text className="text-emerald-400 text-[10px] font-extrabold uppercase">
                     {transfer.status}
                   </Text>
                 </View>
               </View>
 
               {transfer.reference ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>Reference</Text>
-                  <Text style={{ color: '#CBD5E1', fontSize: 13 }}>{transfer.reference}</Text>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-400 text-xs font-medium">Reference</Text>
+                  <Text className="text-slate-300 text-xs font-medium">{transfer.reference}</Text>
                 </View>
               ) : null}
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 13 }}>Transaction ID</Text>
-                <Text
-                  style={{ color: '#64748B', fontSize: 11, fontFamily: 'monospace', maxWidth: 160 }}
-                  numberOfLines={1}
-                >
-                  {transfer.id}
+              <View className="flex-row justify-between pt-2 border-t border-slate-800/80">
+                <Text className="text-slate-500 text-[10px] font-bold uppercase tracking-wider">Transaction ID</Text>
+                <Text className="text-slate-400 text-[11px] font-mono" numberOfLines={1}>
+                  {transfer.id.slice(0, 16)}...
                 </Text>
               </View>
             </View>
           </ScrollView>
 
-          <Button title="Done" onPress={onDone} style={{ width: '100%' }} />
+          <Button title="Done" onPress={onDone} className="w-full" />
         </View>
       </View>
     </Modal>

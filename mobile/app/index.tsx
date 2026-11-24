@@ -18,11 +18,14 @@ export default function IndexScreen() {
   }, [isAuthenticated, isLoading, router]);
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0F172A' }}>
-      <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: 'bold', marginBottom: 16 }}>
+    <View className="flex-1 justify-center items-center bg-slate-950">
+      <View className="w-16 h-16 rounded-3xl bg-indigo-600/10 border border-indigo-500/20 items-center justify-center mb-4">
+        <Text className="text-3xl font-black text-indigo-400">FF</Text>
+      </View>
+      <Text className="text-white text-2xl font-black tracking-tight mb-4">
         FinFlow
       </Text>
-      <ActivityIndicator size="large" color="#3B82F6" />
+      <ActivityIndicator size="large" color="#6366F1" />
     </View>
   );
 }

@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useContext } from 'react';
 import { View, Text, TouchableOpacity, Modal, ActivityIndicator } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { PersistedRecoveryRecord } from '../../types/financial-recovery.types';
 import { RecoveryCoordinator } from '../../services/recovery/recovery-coordinator';
 import { NetworkConnectivity } from '../../services/network/network-connectivity';
@@ -38,6 +39,30 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [pinError, setPinError] = useState<string | null>(null);
   const [pinKey, setPinKey] = useState(0);
+
+  let insets: any = null;
+  if (SafeAreaInsetsContext) {
+    try {
+      insets = useContext(SafeAreaInsetsContext);
+    } catch {
+      insets = null;
+    }
+  }
+  const topInset = insets?.top ?? 0;
+
+  const handleReconcileDeposit = async () => {
+    if (isSubmitting || RecoveryCoordinator.isRecoveryExecuting()) {
+      return;
+    }
+    setIsSubmitting(true);
+    try {
+      await RecoveryCoordinator.triggerRecovery('USER_DEPOSIT_RECONCILE');
+    } catch {
+      // Ignored: failure retains state
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
 
   // App Backgrounding: Clear transient PIN UI state and dismiss modal if backgrounded
   useEffect(() => {
@@ -141,7 +166,8 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
     <>
       <View
         testID={testID}
-        className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-3"
+        style={{ paddingTop: Math.max(topInset, 12) }}
+        className="bg-amber-500/15 border-b border-amber-500/30 px-4 pb-3"
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-1 pr-2">
@@ -158,6 +184,27 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
             </Text>
           </View>
         </View>
+
+        {/* Deposit-specific interactive reconciliation action */}
+        {record.type === 'DEPOSIT' && (
+          <View className="mt-2.5 flex-row items-center justify-between pt-2 border-t border-amber-500/20">
+            <Text className="text-xs text-amber-300/90 flex-1 pr-2">
+              Deposit recorded on ledger. Tap to confirm and unlock account.
+            </Text>
+            <TouchableOpacity
+              testID="recovery-reconcile-deposit-btn"
+              accessibilityRole="button"
+              accessibilityLabel="Reconcile and unlock deposit"
+              onPress={handleReconcileDeposit}
+              disabled={isSubmitting}
+              className="bg-amber-500/30 active:bg-amber-500/50 px-3 py-1.5 rounded-lg border border-amber-400/40"
+            >
+              <Text className="text-xs font-bold text-amber-200">
+                {isSubmitting ? 'Unlocking...' : 'Confirm & Unlock'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
 
         {/* Transfer-specific interactive recovery action */}
         {record.type === 'TRANSFER' && (
@@ -189,50 +236,19 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
           transparent={true}
           onRequestClose={handleClosePinModal}
         >
-          <View
-            style={{
-              flex: 1,
-              backgroundColor: 'rgba(0, 0, 0, 0.75)',
-              justifyContent: 'flex-end'
-            }}
-          >
-            <View
-              style={{
-                backgroundColor: '#0F172A',
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-                paddingHorizontal: 24,
-                paddingTop: 24,
-                paddingBottom: 40,
-                borderWidth: 1,
-                borderColor: '#1E293B',
-                alignItems: 'center'
-              }}
-            >
+          <View className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4">
+            <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 pb-10 items-center shadow-2xl">
               {isSubmitting ? (
-                <View style={{ alignItems: 'center', paddingVertical: 40 }}>
+                <View className="items-center py-10">
                   <ActivityIndicator
                     size="large"
                     color="#F59E0B"
-                    style={{ marginBottom: 16 }}
+                    className="mb-4"
                   />
-                  <Text
-                    style={{
-                      color: '#FFFFFF',
-                      fontSize: 18,
-                      fontWeight: '700',
-                      marginBottom: 4
-                    }}
-                  >
+                  <Text className="text-white text-lg font-bold mb-1">
                     Reconciling Transfer...
                   </Text>
-                  <Text
-                    style={{
-                      color: '#94A3B8',
-                      fontSize: 13,
-                      textAlign: 'center'
-                    }}
-                  >
+                  <Text className="text-slate-400 text-xs text-center font-medium">
                     Verifying idempotency key and ledger status with backend.
                   </Text>
                 </View>

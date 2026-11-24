@@ -97,32 +97,18 @@ export const BeneficiaryDetailSheet: React.FC<BeneficiaryDetailSheetProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.7)', justifyContent: 'flex-end' }}>
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            maxHeight: '85%',
-            borderWidth: 1,
-            borderColor: '#1E293B'
-          }}
-        >
+      <View className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4">
+        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[85%] shadow-2xl">
           {/* Header */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 16
-            }}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
+          <View className="flex-row justify-between items-center mb-4">
+            <Text className="text-white text-xl font-bold tracking-tight">
               {isEditing ? 'Edit Beneficiary' : 'Recipient Details'}
             </Text>
-            <TouchableOpacity onPress={onClose}>
-              <Text style={{ color: '#94A3B8', fontSize: 18, fontWeight: '600' }}>✕</Text>
+            <TouchableOpacity
+              onPress={onClose}
+              className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+            >
+              <Text className="text-slate-400 text-sm font-bold">✕</Text>
             </TouchableOpacity>
           </View>
 
@@ -155,112 +141,94 @@ export const BeneficiaryDetailSheet: React.FC<BeneficiaryDetailSheetProps> = ({
                 )}
 
                 {errorMsg && (
-                  <View
-                    style={{
-                      backgroundColor: '#EF444420',
-                      borderWidth: 1,
-                      borderColor: '#EF4444',
-                      borderRadius: 10,
-                      padding: 12,
-                      marginBottom: 16
-                    }}
-                  >
-                    <Text style={{ color: '#FCA5A5', fontSize: 13 }}>{errorMsg}</Text>
+                  <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
+                    <Text className="text-rose-400 text-xs font-semibold">{errorMsg}</Text>
                   </View>
                 )}
 
-                <View style={{ gap: 10, marginTop: 12, marginBottom: 24 }}>
+                <View className="gap-2.5 mt-3 mb-6">
                   <Button
                     title="Save Changes"
                     onPress={handleUpdate}
                     isLoading={updateMutation.isPending}
-                    style={{ width: '100%' }}
+                    className="w-full"
                   />
                   <Button
                     title="Cancel"
                     variant="secondary"
                     onPress={() => setIsEditing(false)}
-                    style={{ width: '100%' }}
+                    className="w-full"
                   />
                 </View>
               </View>
             ) : (
               <View>
                 {/* Overview Card */}
-                <View
-                  style={{
-                    backgroundColor: '#1E293B',
-                    borderRadius: 14,
-                    padding: 18,
-                    marginBottom: 20,
-                    borderWidth: 1,
-                    borderColor: '#334155'
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Recipient Name</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '700' }}>
+                <View className="bg-slate-950/80 border border-slate-800 rounded-2xl p-4 mb-5">
+                  <View className="flex-row justify-between mb-2.5">
+                    <Text className="text-slate-400 text-xs font-medium">Recipient Name</Text>
+                    <Text className="text-white text-sm font-bold">
                       {beneficiary.name}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Type</Text>
-                    <Text style={{ color: isBank ? '#60A5FA' : '#A78BFA', fontSize: 14, fontWeight: '600' }}>
+                  <View className="flex-row justify-between mb-2.5">
+                    <Text className="text-slate-400 text-xs font-medium">Type</Text>
+                    <Text className={`text-xs font-bold ${isBank ? 'text-indigo-400' : 'text-purple-400'}`}>
                       {isBank ? 'Bank Account' : 'Internal FinFlow Peer'}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Currency</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '700' }}>
+                  <View className="flex-row justify-between mb-2.5">
+                    <Text className="text-slate-400 text-xs font-medium">Currency</Text>
+                    <Text className="text-white text-xs font-extrabold">
                       {beneficiary.currency}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Identifier / IBAN</Text>
-                    <Text style={{ color: '#CBD5E1', fontSize: 13, fontFamily: 'monospace' }}>
+                  <View className="flex-row justify-between mb-2.5">
+                    <Text className="text-slate-400 text-xs font-medium">Identifier / IBAN</Text>
+                    <Text className="text-slate-300 text-xs font-mono">
                       {beneficiary.accountIdentifier}
                     </Text>
                   </View>
 
                   {isBank && (
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                      <Text style={{ color: '#94A3B8', fontSize: 13 }}>Bank Name</Text>
-                      <Text style={{ color: '#CBD5E1', fontSize: 13 }}>
+                    <View className="flex-row justify-between mb-2.5">
+                      <Text className="text-slate-400 text-xs font-medium">Bank Name</Text>
+                      <Text className="text-slate-300 text-xs">
                         {beneficiary.bankName || 'Bank'}
                       </Text>
                     </View>
                   )}
 
                   {beneficiary.country ? (
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                      <Text style={{ color: '#94A3B8', fontSize: 13 }}>Country</Text>
-                      <Text style={{ color: '#CBD5E1', fontSize: 13 }}>{beneficiary.country}</Text>
+                    <View className="flex-row justify-between">
+                      <Text className="text-slate-400 text-xs font-medium">Country</Text>
+                      <Text className="text-slate-300 text-xs">{beneficiary.country}</Text>
                     </View>
                   ) : null}
                 </View>
 
                 {/* Actions */}
-                <View style={{ gap: 10, marginBottom: 24 }}>
+                <View className="gap-2.5 mb-6">
                   <Button
                     title={`Send Money (${beneficiary.currency})`}
                     onPress={handleSendMoney}
-                    style={{ width: '100%', backgroundColor: '#10B981' }}
+                    className="w-full bg-emerald-600 active:bg-emerald-700"
                   />
                   <Button
                     title="Edit Details"
                     variant="outline"
                     onPress={startEditing}
-                    style={{ width: '100%' }}
+                    className="w-full"
                   />
                   <Button
                     title="Deactivate Beneficiary"
                     variant="secondary"
                     onPress={handleDelete}
                     isLoading={deleteMutation.isPending}
-                    style={{ width: '100%', borderColor: '#EF444440' }}
+                    className="w-full border-rose-500/30"
                   />
                 </View>
               </View>

@@ -21,44 +21,42 @@ export function KycTierCard({
 
   return (
     <View
-      style={{
-        backgroundColor: '#1E293B',
-        borderRadius: 16,
-        padding: 20,
-        borderWidth: 1,
-        borderColor: isVerified ? '#10B98140' : '#F59E0B40',
-        marginBottom: 20
-      }}
+      className={`rounded-3xl p-5 border mb-5 shadow-sm dark:shadow-lg ${
+        isVerified
+          ? 'bg-white dark:bg-slate-900/90 border-emerald-500/30'
+          : 'bg-white dark:bg-slate-900/90 border-amber-500/30'
+      }`}
     >
       {/* Tier Header & Badge */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+      <View className="flex-row justify-between items-center mb-3">
         <View>
-          <Text style={{ color: '#94A3B8', fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.5 }}>
+          <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider">
             Account Verification
           </Text>
-          <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700', marginTop: 2 }}>
+          <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight mt-0.5">
             {isVerified ? 'Tier 2 (Verified)' : 'Tier 1 (Unverified)'}
           </Text>
         </View>
 
         <View
-          style={{
-            backgroundColor: isVerified ? '#10B98120' : '#F59E0B20',
-            paddingHorizontal: 12,
-            paddingVertical: 6,
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: isVerified ? '#10B98140' : '#F59E0B40'
-          }}
+          className={`px-3 py-1 rounded-full border ${
+            isVerified
+              ? 'bg-emerald-500/10 border-emerald-500/30'
+              : 'bg-amber-500/10 border-amber-500/30'
+          }`}
         >
-          <Text style={{ color: isVerified ? '#10B981' : '#F59E0B', fontSize: 13, fontWeight: '700' }}>
+          <Text
+            className={`text-xs font-black uppercase ${
+              isVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+            }`}
+          >
             {isVerified ? '✓ VERIFIED' : '⚠ UNVERIFIED'}
           </Text>
         </View>
       </View>
 
       {/* Description */}
-      <Text style={{ color: '#94A3B8', fontSize: 14, lineHeight: 20, marginBottom: 16 }}>
+      <Text className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed mb-4 font-medium">
         {isVerified
           ? 'Your identity has been verified. You have access to expanded daily transfer and exchange limits up to $10,000 USD.'
           : 'Complete simulated government ID verification to increase your daily transaction limits from $1,000 to $10,000 USD.'}
@@ -66,21 +64,12 @@ export function KycTierCard({
 
       {/* Verified Document Info or Upgrade Button */}
       {isVerified ? (
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            padding: 12,
-            borderRadius: 8,
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center'
-          }}
-        >
-          <Text style={{ color: '#64748B', fontSize: 13 }}>
-            Document: <Text style={{ color: '#E2E8F0', fontWeight: '500' }}>{documentType || 'PASSPORT'}</Text>
+        <View className="bg-slate-50 dark:bg-slate-950/80 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex-row justify-between items-center">
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+            Document: <Text className="text-slate-800 dark:text-slate-200 font-bold">{documentType || 'PASSPORT'}</Text>
           </Text>
-          <Text style={{ color: '#64748B', fontSize: 13 }}>
-            Ref: <Text style={{ color: '#38BDF8', fontWeight: '600' }}>{documentRefMasked || '****'}</Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+            Ref: <Text className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">{documentRefMasked || '****'}</Text>
           </Text>
         </View>
       ) : (
@@ -88,14 +77,9 @@ export function KycTierCard({
           accessibilityRole="button"
           accessibilityLabel="Verify identity to upgrade limits"
           onPress={onOpenVerification}
-          style={{
-            backgroundColor: '#3B82F6',
-            paddingVertical: 12,
-            borderRadius: 10,
-            alignItems: 'center'
-          }}
+          className="bg-indigo-600 active:bg-indigo-700 py-3 rounded-xl items-center shadow-md shadow-indigo-600/30"
         >
-          <Text style={{ color: '#FFFFFF', fontSize: 15, fontWeight: '600' }}>
+          <Text className="text-white text-xs font-bold tracking-wide">
             Verify Identity (Upgrade Limits)
           </Text>
         </TouchableOpacity>

@@ -4,94 +4,86 @@ import { BeneficiaryDto } from '../../types/beneficiary.types';
 
 interface BeneficiaryCardProps {
   beneficiary: BeneficiaryDto;
-  onPress: (beneficiary: BeneficiaryDto) => void;
   isSelected?: boolean;
+  onPress?: (beneficiary: BeneficiaryDto) => void;
 }
 
 export const BeneficiaryCard: React.FC<BeneficiaryCardProps> = ({
   beneficiary,
-  onPress,
-  isSelected = false
+  isSelected = false,
+  onPress
 }) => {
-  const isBank = beneficiary.type === 'BANK';
-  const isInactive = beneficiary.status === 'INACTIVE';
+  const isPeer = beneficiary.type === 'INTERNAL';
+  const initial = beneficiary.name.charAt(0).toUpperCase();
 
   return (
     <TouchableOpacity
-      activeOpacity={0.7}
-      onPress={() => onPress(beneficiary)}
-      disabled={isInactive}
-      style={{
-        backgroundColor: isSelected ? '#1E293B' : '#111827',
-        borderColor: isSelected ? '#3B82F6' : '#1F2937',
-        borderWidth: 1,
-        borderRadius: 14,
-        padding: 16,
-        marginBottom: 12,
-        opacity: isInactive ? 0.5 : 1
-      }}
       accessibilityRole="button"
-      accessibilityLabel={`Beneficiary ${beneficiary.name}, ${beneficiary.currency}`}
+      accessibilityLabel={`Beneficiary: ${beneficiary.name}, Currency: ${beneficiary.currency}`}
+      onPress={() => onPress && onPress(beneficiary)}
+      className={`rounded-2xl p-4 mb-3 border flex-row items-center justify-between active:scale-[0.99] transition-all shadow-sm dark:shadow-none ${
+        isSelected
+          ? 'bg-indigo-600/10 border-indigo-500 shadow-md shadow-indigo-600/20'
+          : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800'
+      }`}
     >
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-        <View style={{ flex: 1, marginRight: 12 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }} numberOfLines={1}>
+      <View className="flex-row items-center flex-1 mr-3">
+        {/* Avatar */}
+        <View
+          className={`w-11 h-11 rounded-2xl items-center justify-center mr-3.5 border ${
+            isPeer
+              ? 'bg-emerald-500/15 border-emerald-500/30'
+              : 'bg-indigo-500/15 border-indigo-500/30'
+          }`}
+        >
+          <Text
+            className={`text-base font-black ${
+              isPeer ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'
+            }`}
+          >
+            {initial}
+          </Text>
+        </View>
+
+        {/* Details */}
+        <View className="flex-1">
+          <View className="flex-row items-center">
+            <Text
+              className="text-slate-900 dark:text-white text-base font-bold tracking-tight mr-2"
+              numberOfLines={1}
+            >
               {beneficiary.name}
             </Text>
-            {/* Type badge */}
             <View
-              style={{
-                backgroundColor: isBank ? '#3B82F620' : '#8B5CF620',
-                paddingHorizontal: 8,
-                paddingVertical: 2,
-                borderRadius: 6,
-                borderWidth: 1,
-                borderColor: isBank ? '#3B82F640' : '#8B5CF640'
-              }}
+              className={`px-2 py-0.5 rounded-full border ${
+                isPeer
+                  ? 'bg-emerald-500/10 border-emerald-500/25'
+                  : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+              }`}
             >
               <Text
-                style={{
-                  color: isBank ? '#60A5FA' : '#A78BFA',
-                  fontSize: 10,
-                  fontWeight: '700'
-                }}
+                className={`text-[10px] font-extrabold uppercase tracking-wider ${
+                  isPeer ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-600 dark:text-slate-400'
+                }`}
               >
-                {isBank ? 'BANK' : 'PEER'}
+                {isPeer ? 'Peer' : 'Bank'}
               </Text>
             </View>
           </View>
 
-          <Text style={{ color: '#94A3B8', fontSize: 13, marginBottom: 2 }}>
-            {isBank ? (beneficiary.bankName || 'Bank Account') : 'Internal FinFlow Wallet'}
-          </Text>
-
-          <Text style={{ color: '#64748B', fontSize: 12, fontFamily: 'monospace' }} numberOfLines={1}>
-            {beneficiary.accountIdentifier}
+          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium" numberOfLines={1}>
+            {isPeer
+              ? beneficiary.accountIdentifier
+              : `${beneficiary.bankName || 'Bank'} • ${beneficiary.accountIdentifier}`}
           </Text>
         </View>
+      </View>
 
-        <View style={{ alignItems: 'flex-end' }}>
-          <View
-            style={{
-              backgroundColor: '#1E293B',
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-              borderRadius: 8,
-              borderWidth: 1,
-              borderColor: '#334155'
-            }}
-          >
-            <Text style={{ color: '#F8FAFC', fontSize: 12, fontWeight: '700' }}>
-              {beneficiary.currency}
-            </Text>
-          </View>
-          {beneficiary.country ? (
-            <Text style={{ color: '#64748B', fontSize: 11, marginTop: 4 }}>
-              {beneficiary.country}
-            </Text>
-          ) : null}
-        </View>
+      {/* Currency Badge */}
+      <View className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-xl">
+        <Text className="text-slate-700 dark:text-slate-300 text-xs font-bold">
+          {beneficiary.currency}
+        </Text>
       </View>
     </TouchableOpacity>
   );

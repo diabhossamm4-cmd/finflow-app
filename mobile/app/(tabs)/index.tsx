@@ -5,9 +5,9 @@ import {
   ScrollView,
   RefreshControl,
   TouchableOpacity,
-  ActivityIndicator,
-  Alert
+  ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { useAuthStore } from '../../src/stores/auth-store';
 import { usePreferencesStore } from '../../src/stores/preferences-store';
@@ -67,58 +67,45 @@ export default function DashboardScreen() {
   });
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B0F19' }}>
+    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+        contentContainerClassName="px-4 sm:px-6 md:px-8 py-6 pb-12 max-w-4xl mx-auto w-full"
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
             onRefresh={() => { refetch(); }}
-            tintColor="#3B82F6"
-            colors={['#3B82F6']}
+            tintColor="#6366F1"
+            colors={['#6366F1']}
           />
         }
       >
         {/* Top Header: Greeting, KYC Badge & Logout */}
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 24,
-            paddingTop: 8
-          }}
-        >
+        <View className="flex-row justify-between items-center mb-6 pt-2">
           <View>
-            <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">
               Welcome back,
             </Text>
-            <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700' }}>
+            <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mt-0.5">
               {user?.fullName || 'FinFlow User'}
             </Text>
           </View>
 
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-            {/* KYC Status Pill (Navigates to Profile & KYC Limits) */}
+          <View className="flex-row items-center gap-2.5">
+            {/* KYC Status Pill */}
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="View KYC verification status and limits"
               onPress={() => router.push('/(tabs)/profile')}
-              style={{
-                backgroundColor: user?.kycStatus === 'VERIFIED' ? '#10B98120' : '#F59E0B20',
-                paddingHorizontal: 10,
-                paddingVertical: 5,
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: user?.kycStatus === 'VERIFIED' ? '#10B98140' : '#F59E0B40'
-              }}
+              className={`px-3 py-1.5 rounded-full border ${
+                user?.kycStatus === 'VERIFIED'
+                  ? 'bg-emerald-500/10 border-emerald-500/30'
+                  : 'bg-amber-500/10 border-amber-500/30'
+              }`}
             >
               <Text
-                style={{
-                  color: user?.kycStatus === 'VERIFIED' ? '#10B981' : '#F59E0B',
-                  fontSize: 12,
-                  fontWeight: '700'
-                }}
+                className={`text-xs font-bold ${
+                  user?.kycStatus === 'VERIFIED' ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                }`}
               >
                 {user?.kycStatus === 'VERIFIED' ? '✓ VERIFIED' : '⚠ UNVERIFIED'}
               </Text>
@@ -129,16 +116,9 @@ export default function DashboardScreen() {
               accessibilityRole="button"
               accessibilityLabel="Log out of FinFlow"
               onPress={handleLogout}
-              style={{
-                backgroundColor: '#1E293B',
-                paddingVertical: 6,
-                paddingHorizontal: 12,
-                borderRadius: 8,
-                borderWidth: 1,
-                borderColor: '#334155'
-              }}
+              className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 py-1.5 px-3.5 rounded-xl active:bg-slate-100 dark:active:bg-slate-800 shadow-sm dark:shadow-none"
             >
-              <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '600' }}>
+              <Text className="text-rose-500 dark:text-rose-400 text-xs font-bold">
                 Logout
               </Text>
             </TouchableOpacity>
@@ -151,27 +131,17 @@ export default function DashboardScreen() {
             accessibilityRole="button"
             accessibilityLabel="Upgrade your daily transfer limit to $10,000"
             onPress={() => router.push('/(tabs)/profile')}
-            style={{
-              backgroundColor: '#1E293B',
-              borderRadius: 12,
-              padding: 14,
-              marginBottom: 20,
-              borderWidth: 1,
-              borderColor: '#F59E0B40',
-              flexDirection: 'row',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}
+            className="w-full bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 mb-6 flex-row items-center justify-between active:bg-amber-500/15"
           >
-            <View style={{ flex: 1, marginRight: 12 }}>
-              <Text style={{ color: '#FCD34D', fontSize: 13, fontWeight: '700' }}>
+            <View className="flex-1 mr-3">
+              <Text className="text-amber-600 dark:text-amber-300 text-sm font-bold">
                 Upgrade Your Daily Limit
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 2 }}>
+              <Text className="text-slate-600 dark:text-slate-300 text-xs mt-0.5 font-medium">
                 Tier 1 is limited to $1,000/day. Complete identity verification to unlock $10,000.
               </Text>
             </View>
-            <Text style={{ color: '#3B82F6', fontSize: 13, fontWeight: '700' }}>Verify →</Text>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-black">Verify →</Text>
           </TouchableOpacity>
         )}
 
@@ -179,17 +149,10 @@ export default function DashboardScreen() {
         {isLoading && (
           <View
             accessibilityLiveRegion="polite"
-            style={{
-              padding: 40,
-              alignItems: 'center',
-              justifyContent: 'center',
-              backgroundColor: '#1E293B',
-              borderRadius: 16,
-              marginBottom: 20
-            }}
+            className="p-10 items-center justify-center bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-3xl mb-6 shadow-sm dark:shadow-none"
           >
-            <ActivityIndicator size="large" color="#3B82F6" style={{ marginBottom: 12 }} />
-            <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+            <ActivityIndicator size="large" color="#6366F1" className="mb-3" />
+            <Text className="text-slate-500 dark:text-slate-400 text-sm font-medium">
               Loading multi-currency balances...
             </Text>
           </View>
@@ -199,19 +162,12 @@ export default function DashboardScreen() {
         {isError && (
           <View
             accessibilityLiveRegion="assertive"
-            style={{
-              backgroundColor: '#EF444415',
-              borderColor: '#EF4444',
-              borderWidth: 1,
-              borderRadius: 16,
-              padding: 20,
-              marginBottom: 20
-            }}
+            className="bg-rose-500/10 border border-rose-500/30 rounded-3xl p-6 mb-6"
           >
-            <Text style={{ color: '#EF4444', fontSize: 16, fontWeight: '700', marginBottom: 6 }}>
+            <Text className="text-rose-500 dark:text-rose-400 text-lg font-bold mb-1.5">
               Failed to load wallet
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 13, marginBottom: 16 }}>
+            <Text className="text-slate-600 dark:text-slate-300 text-xs mb-4 leading-relaxed font-medium">
               {(error as any)?.message || 'Could not connect to the backend server. Please check your connection and retry.'}
             </Text>
             <Button
@@ -235,74 +191,49 @@ export default function DashboardScreen() {
             />
 
             {/* Quick Actions */}
-            <View style={{ marginBottom: 24 }}>
-              <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '600', marginBottom: 12 }}>
+            <View className="mb-8">
+              <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-3 ml-1">
                 Quick Actions
               </Text>
-              <View style={{ flexDirection: 'row', gap: 12 }}>
+              <View className="flex-row gap-3">
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Add Money"
                   onPress={() => openDeposit(primaryCurrency)}
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#1E293B',
-                    padding: 16,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    borderWidth: 1,
-                    borderColor: '#3B82F6'
-                  }}
+                  className="flex-1 bg-white dark:bg-slate-900/90 border border-indigo-500/30 dark:border-indigo-500/40 p-4 rounded-2xl items-center active:bg-indigo-50 dark:active:bg-indigo-600/10 shadow-sm"
                 >
-                  <Text style={{ color: '#3B82F6', fontSize: 20, fontWeight: 'bold', marginBottom: 4 }}>
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-2xl font-black mb-1">
                     +
                   </Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                  <Text className="text-slate-900 dark:text-white text-xs sm:text-sm font-bold tracking-tight">
                     Add Money
                   </Text>
                 </TouchableOpacity>
 
-                <View
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#151D2C',
-                    padding: 16,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    borderWidth: 1,
-                    borderColor: '#1E293B',
-                    opacity: 0.6
-                  }}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="Transfer Money"
+                  onPress={() => router.push('/(tabs)/transfer')}
+                  className="flex-1 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl items-center active:bg-slate-50 dark:active:bg-slate-800 shadow-sm"
                 >
-                  <Text style={{ color: '#64748B', fontSize: 20, fontWeight: 'bold', marginBottom: 4 }}>
+                  <Text className="text-emerald-600 dark:text-emerald-400 text-2xl font-black mb-1">
                     ↗
                   </Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '600' }}>
-                    Send
+                  <Text className="text-slate-900 dark:text-white text-xs sm:text-sm font-bold tracking-tight">
+                    Transfer
                   </Text>
-                  <Text style={{ color: '#64748B', fontSize: 10, marginTop: 2 }}>
-                    Coming Soon
-                  </Text>
-                </View>
+                </TouchableOpacity>
 
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Exchange Currencies"
                   onPress={() => router.push('/(tabs)/exchange')}
-                  style={{
-                    flex: 1,
-                    backgroundColor: '#1E293B',
-                    padding: 16,
-                    borderRadius: 12,
-                    alignItems: 'center',
-                    borderWidth: 1,
-                    borderColor: '#3B82F6'
-                  }}
+                  className="flex-1 bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl items-center active:bg-slate-50 dark:active:bg-slate-800 shadow-sm"
                 >
-                  <Text style={{ color: '#3B82F6', fontSize: 20, fontWeight: 'bold', marginBottom: 4 }}>
+                  <Text className="text-cyan-600 dark:text-cyan-400 text-2xl font-black mb-1">
                     ⇄
                   </Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                  <Text className="text-slate-900 dark:text-white text-xs sm:text-sm font-bold tracking-tight">
                     Exchange
                   </Text>
                 </TouchableOpacity>
@@ -311,19 +242,12 @@ export default function DashboardScreen() {
 
             {/* Multi-Currency Balances Section */}
             <View>
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 12
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+              <View className="flex-row justify-between items-center mb-3.5 px-1">
+                <Text className="text-slate-900 dark:text-white text-lg font-bold tracking-tight">
                   Multi-Currency Wallets
                 </Text>
-                <Text style={{ color: '#64748B', fontSize: 12 }}>
-                  4 Currencies Supported
+                <Text className="text-slate-500 text-xs font-semibold">
+                  4 Currencies
                 </Text>
               </View>
 
@@ -348,6 +272,6 @@ export default function DashboardScreen() {
         onClose={() => setAddMoneyVisible(false)}
         initialCurrency={selectedCurrencyForDeposit}
       />
-    </View>
+    </SafeAreaView>
   );
 }

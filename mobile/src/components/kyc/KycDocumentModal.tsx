@@ -4,7 +4,6 @@ import {
   Text,
   Modal,
   TouchableOpacity,
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView
@@ -37,7 +36,6 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
   const submitMutation = useSubmitKycMutation();
 
   const handleClose = () => {
-    // Clear transient form state (Never persist or retain document number)
     setDocumentNumber('');
     setFieldErrors({});
     setApiError(null);
@@ -60,7 +58,6 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
         documentNumber: validation.parsed.documentNumber
       });
 
-      // Clear transient state immediately
       setDocumentNumber('');
       onSuccess?.();
       handleClose();
@@ -74,30 +71,13 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.7)', justifyContent: 'flex-end' }}
+        className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4"
       >
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            maxHeight: '90%',
-            borderWidth: 1,
-            borderColor: '#334155'
-          }}
-        >
+        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 16
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
+            <View className="flex-row justify-between items-center mb-4">
+              <Text className="text-white text-xl font-bold tracking-tight">
                 Identity Verification
               </Text>
               <TouchableOpacity
@@ -105,38 +85,29 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
                 accessibilityLabel="Close verification modal"
                 onPress={handleClose}
                 disabled={submitMutation.isPending}
-                style={{ padding: 4 }}
+                className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
               >
-                <Text style={{ color: '#94A3B8', fontSize: 22, fontWeight: '600' }}>✕</Text>
+                <Text className="text-slate-400 text-sm font-bold">✕</Text>
               </TouchableOpacity>
             </View>
 
-            <Text style={{ color: '#94A3B8', fontSize: 14, lineHeight: 20, marginBottom: 20 }}>
+            <Text className="text-slate-400 text-xs leading-relaxed mb-5 font-medium">
               Verify your identity using a government-issued document to upgrade your account to Tier 2
               and unlock expanded daily limits.
             </Text>
 
             {/* API Error Banner */}
             {apiError && (
-              <View
-                style={{
-                  backgroundColor: '#7F1D1D40',
-                  borderColor: '#EF4444',
-                  borderWidth: 1,
-                  borderRadius: 8,
-                  padding: 12,
-                  marginBottom: 16
-                }}
-              >
-                <Text style={{ color: '#FCA5A5', fontSize: 13, fontWeight: '500' }}>{apiError}</Text>
+              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 mb-4">
+                <Text className="text-rose-400 text-xs font-semibold">{apiError}</Text>
               </View>
             )}
 
             {/* Document Type Selector */}
-            <Text style={{ color: '#E2E8F0', fontSize: 14, fontWeight: '600', marginBottom: 8 }}>
+            <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
               Document Type
             </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+            <View className="flex-row gap-2 mb-4">
               {DOCUMENT_OPTIONS.map((opt) => {
                 const isSelected = documentType === opt.type;
                 return (
@@ -146,24 +117,16 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
                     accessibilityLabel={`Select ${opt.label}`}
                     onPress={() => setDocumentType(opt.type)}
                     disabled={submitMutation.isPending}
-                    style={{
-                      flex: 1,
-                      backgroundColor: isSelected ? '#1E3A8A' : '#1E293B',
-                      paddingVertical: 10,
-                      paddingHorizontal: 8,
-                      borderRadius: 8,
-                      borderWidth: 1,
-                      borderColor: isSelected ? '#3B82F6' : '#334155',
-                      alignItems: 'center'
-                    }}
+                    className={`flex-1 py-2.5 px-2 rounded-xl border items-center ${
+                      isSelected
+                        ? 'bg-indigo-600/20 border-indigo-500'
+                        : 'bg-slate-950 border-slate-800 active:bg-slate-800'
+                    }`}
                   >
                     <Text
-                      style={{
-                        color: isSelected ? '#93C5FD' : '#94A3B8',
-                        fontSize: 12,
-                        fontWeight: '600',
-                        textAlign: 'center'
-                      }}
+                      className={`text-xs font-bold text-center ${
+                        isSelected ? 'text-indigo-400' : 'text-slate-400'
+                      }`}
                     >
                       {opt.label}
                     </Text>
@@ -189,33 +152,22 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
               editable={!submitMutation.isPending}
             />
 
-            {/* Simulated instant notice */}
-            <View
-              style={{
-                backgroundColor: '#1E293B',
-                borderRadius: 8,
-                padding: 12,
-                marginTop: 12,
-                marginBottom: 24,
-                borderLeftWidth: 3,
-                borderLeftColor: '#38BDF8'
-              }}
-            >
-              <Text style={{ color: '#94A3B8', fontSize: 12, lineHeight: 18 }}>
-                ℹ <Text style={{ color: '#E2E8F0', fontWeight: '600' }}>Simulated Instant Approval:</Text> In
-                the FinFlow sandbox environment, valid government document numbers are verified instantly
-                without manual review delays.
+            {/* Notice */}
+            <View className="bg-slate-950/80 rounded-xl p-3 mt-1 mb-5 border-l-4 border-indigo-500">
+              <Text className="text-slate-400 text-xs leading-relaxed font-medium">
+                ℹ <Text className="text-slate-200 font-bold">Simulated Approval:</Text> In
+                the FinFlow sandbox environment, valid government document numbers are verified instantly.
               </Text>
             </View>
 
             {/* Action Buttons */}
-            <View style={{ flexDirection: 'row', gap: 12, marginBottom: 12 }}>
+            <View className="flex-row gap-3 mb-3">
               <Button
                 variant="secondary"
                 title="Cancel"
                 onPress={handleClose}
                 disabled={submitMutation.isPending}
-                style={{ flex: 1 }}
+                className="flex-1"
               />
               <Button
                 variant="primary"
@@ -223,7 +175,7 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
                 onPress={handleSubmit}
                 isLoading={submitMutation.isPending}
                 disabled={submitMutation.isPending}
-                style={{ flex: 2 }}
+                className="flex-1"
               />
             </View>
           </ScrollView>

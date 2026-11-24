@@ -6,8 +6,7 @@ import {
   TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
-  ScrollView,
-  ActivityIndicator
+  ScrollView
 } from 'react-native';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
@@ -16,6 +15,7 @@ import { idempotencyManager } from '../../utils/idempotency';
 import { validateDepositInput } from '../../utils/validation';
 import { formatMinorUnits } from '../../utils/money';
 import { DepositResponseDto } from '../../types/wallet.types';
+import { FinancialRecoveryStorage } from '../../services/storage/financial-recovery-storage';
 
 interface AddMoneyModalProps {
   visible: boolean;
@@ -40,7 +40,6 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
   const depositMutation = useDepositMutation();
 
   const handleClose = () => {
-    // Only retire active idempotency key on explicit completion or complete dismissal
     idempotencyManager.clearKey('wallet_deposit');
     setAmountInput('');
     setValidationError(null);
@@ -53,14 +52,12 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
     setValidationError(null);
     setServerError(null);
 
-    // 1. Client-side input validation (Zero floating-point arithmetic)
     const validation = validateDepositInput(amountInput, selectedCurrency);
     if (!validation.valid || !validation.amountCents) {
       setValidationError(validation.error || 'Invalid amount');
       return;
     }
 
-    // 2. Cryptographic Idempotency Key (Preserved across retries!)
     const idempotencyKey = idempotencyManager.getOrCreateKey('wallet_deposit');
 
     try {
@@ -72,11 +69,10 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
         idempotencyKey
       });
 
-      // 3. Success: Retires idempotency key and reveals confirmation
       idempotencyManager.clearKey('wallet_deposit');
+      await FinancialRecoveryStorage.resolveAndRetireRecord();
       setSuccessResult(result);
     } catch (err: any) {
-      // Failure: Preserve the idempotency key in idempotencyManager so retry uses the EXACT same key!
       setServerError(err.message || 'Deposit failed. Please try again.');
     }
   };
@@ -90,94 +86,55 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{
-          flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.7)',
-          justifyContent: 'flex-end'
-        }}
+        className="flex-1 bg-black/70 justify-end sm:justify-center sm:items-center sm:p-4"
       >
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            maxHeight: '90%',
-            borderWidth: 1,
-            borderColor: '#334155'
-          }}
-        >
+        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
-            <View
-              style={{
-                flexDirection: 'row',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 20
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
+            <View className="flex-row justify-between items-center mb-5">
+              <Text className="text-white text-xl font-bold tracking-tight">
                 Add Money to Wallet
               </Text>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Close deposit modal"
                 onPress={handleClose}
-                style={{ padding: 4 }}
+                className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
               >
-                <Text style={{ color: '#94A3B8', fontSize: 22, fontWeight: 'bold' }}>✕</Text>
+                <Text className="text-slate-400 text-sm font-bold">✕</Text>
               </TouchableOpacity>
             </View>
 
             {successResult ? (
               /* Success View */
-              <View style={{ alignItems: 'center', paddingVertical: 16 }}>
-                <View
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
-                    backgroundColor: '#10B98120',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 16
-                  }}
-                >
-                  <Text style={{ color: '#10B981', fontSize: 32, fontWeight: 'bold' }}>✓</Text>
+              <View className="items-center py-4">
+                <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center mb-4">
+                  <Text className="text-emerald-400 text-2xl font-black">✓</Text>
                 </View>
-                <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>
+                <Text className="text-white text-2xl font-black tracking-tight mb-2">
                   Deposit Successful!
                 </Text>
-                <Text style={{ color: '#94A3B8', fontSize: 14, textAlign: 'center', marginBottom: 20 }}>
-                  Funds have been credited to your {successResult.currency} balance.
+                <Text className="text-slate-400 text-xs text-center mb-6 font-medium">
+                  Funds credited to your {successResult.currency} balance.
                 </Text>
 
-                <View
-                  style={{
-                    backgroundColor: '#1E293B',
-                    borderRadius: 12,
-                    padding: 16,
-                    width: '100%',
-                    marginBottom: 24
-                  }}
-                >
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Deposited Amount</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                <View className="bg-slate-800/60 border border-slate-800 rounded-2xl p-4 w-full mb-6">
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-slate-400 text-xs font-medium">Deposited Amount</Text>
+                    <Text className="text-white text-xs font-bold">
                       {formatMinorUnits(successResult.depositedAmountCents, successResult.currency)}
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>New Balance</Text>
-                    <Text style={{ color: '#10B981', fontSize: 14, fontWeight: '700' }}>
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-slate-400 text-xs font-medium">New Balance</Text>
+                    <Text className="text-emerald-400 text-xs font-black">
                       {formatMinorUnits(successResult.currentBalanceCents, successResult.currency)}
                     </Text>
                   </View>
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 13 }}>Reference</Text>
-                    <Text style={{ color: '#64748B', fontSize: 12, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                      {successResult.transactionRef}
+                  <View className="flex-row justify-between">
+                    <Text className="text-slate-400 text-xs font-medium">Reference</Text>
+                    <Text className="text-slate-500 text-[11px] font-mono">
+                      {successResult.transactionRef.slice(0, 16)}...
                     </Text>
                   </View>
                 </View>
@@ -185,17 +142,17 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                 <Button
                   title="Done"
                   onPress={handleClose}
-                  style={{ width: '100%' }}
+                  className="w-full"
                 />
               </View>
             ) : (
               /* Deposit Form */
               <View>
                 {/* Currency Selector */}
-                <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '500', marginBottom: 8 }}>
+                <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
                   Select Currency
                 </Text>
-                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 20 }}>
+                <View className="flex-row gap-2 mb-5">
                   {SUPPORTED_CURRENCIES.map((curr) => {
                     const isSelected = selectedCurrency === curr;
                     return (
@@ -204,22 +161,16 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                         accessibilityRole="button"
                         accessibilityLabel={`Select currency ${curr}`}
                         onPress={() => setSelectedCurrency(curr)}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 12,
-                          borderRadius: 8,
-                          backgroundColor: isSelected ? '#3B82F6' : '#1E293B',
-                          alignItems: 'center',
-                          borderWidth: 1,
-                          borderColor: isSelected ? '#60A5FA' : '#334155'
-                        }}
+                        className={`flex-1 py-3 rounded-xl items-center border ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-500'
+                            : 'bg-slate-800/80 border-slate-700/80 active:bg-slate-700'
+                        }`}
                       >
                         <Text
-                          style={{
-                            color: isSelected ? '#FFFFFF' : '#94A3B8',
-                            fontSize: 15,
-                            fontWeight: '700'
-                          }}
+                          className={`text-sm font-bold ${
+                            isSelected ? 'text-white' : 'text-slate-400'
+                          }`}
                         >
                           {curr}
                         </Text>
@@ -243,10 +194,10 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                 />
 
                 {/* Quick Amount Chips */}
-                <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '500', marginBottom: 8 }}>
+                <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
                   Quick Amounts
                 </Text>
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+                <View className="flex-row flex-wrap gap-2 mb-6">
                   {QUICK_AMOUNTS.map((amt) => (
                     <TouchableOpacity
                       key={amt}
@@ -256,16 +207,9 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                         setAmountInput(amt);
                         setValidationError(null);
                       }}
-                      style={{
-                        paddingVertical: 8,
-                        paddingHorizontal: 14,
-                        borderRadius: 20,
-                        backgroundColor: '#1E293B',
-                        borderWidth: 1,
-                        borderColor: '#334155'
-                      }}
+                      className="py-2 px-3.5 rounded-full bg-slate-800 border border-slate-700 active:bg-slate-700"
                     >
-                      <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600' }}>
+                      <Text className="text-slate-300 text-xs font-bold">
                         +{amt}
                       </Text>
                     </TouchableOpacity>
@@ -276,33 +220,26 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                 {serverError && (
                   <View
                     accessibilityLiveRegion="assertive"
-                    style={{
-                      backgroundColor: '#EF444420',
-                      borderWidth: 1,
-                      borderColor: '#EF4444',
-                      borderRadius: 8,
-                      padding: 12,
-                      marginBottom: 16
-                    }}
+                    className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 mb-4"
                   >
-                    <Text style={{ color: '#EF4444', fontSize: 13, fontWeight: '500' }}>
+                    <Text className="text-rose-400 text-xs font-semibold">
                       {serverError}
                     </Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 11, marginTop: 4 }}>
+                    <Text className="text-slate-400 text-[11px] mt-1 font-medium">
                       Your idempotency key is preserved. You can safely retry.
                     </Text>
                   </View>
                 )}
 
-                {/* Submit / Retry Button */}
+                {/* Submit Button */}
                 <Button
                   title={serverError ? 'Retry Deposit' : 'Deposit Funds'}
                   isLoading={depositMutation.isPending}
                   onPress={handleDeposit}
-                  style={{ width: '100%', marginBottom: 12 }}
+                  className="w-full mb-3"
                 />
 
-                <Text style={{ color: '#64748B', fontSize: 12, textAlign: 'center' }}>
+                <Text className="text-slate-500 text-[11px] text-center font-medium">
                   Simulated atomic funding • Direct PostgreSQL Double-Entry Ledger
                 </Text>
               </View>

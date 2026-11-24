@@ -88,6 +88,18 @@ export class RecoveryCoordinator {
       return null;
     }
 
+    // Direct User Deposit Reconciliation
+    if (triggerReason === 'USER_DEPOSIT_RECONCILE') {
+      await FinancialRecoveryStorage.resolveAndRetireRecord();
+      const directResult: RecoveryResult = {
+        success: true,
+        retired: true,
+        retained: false
+      };
+      this.notifySubscribers(directResult);
+      return directResult;
+    }
+
     // Check 2: Connectivity must be online
     if (NetworkConnectivity.isOffline()) {
       return null;

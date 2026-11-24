@@ -13,7 +13,7 @@ interface PreferencesState {
 export const usePreferencesStore = create<PreferencesState>((set) => ({
   activeCurrency: 'USD',
   biometricsEnabled: false,
-  theme: 'system',
+  theme: 'dark',
 
   setActiveCurrency: (activeCurrency) => set({ activeCurrency }),
   setBiometricsEnabled: (biometricsEnabled) => set({ biometricsEnabled }),

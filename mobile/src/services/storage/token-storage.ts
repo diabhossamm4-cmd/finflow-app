@@ -4,6 +4,9 @@ const memoryStore = new Map<string, string>();
 const ACCESS_TOKEN_KEY = 'finflow_access_token';
 const REFRESH_TOKEN_KEY = 'finflow_refresh_token';
 
+import { DEV_WEB_MODE } from '../../utils/platform';
+import { WebStorageAdapter } from './web-storage-adapter';
+
 let SecureStore: any = null;
 try {
   // Dynamic load to support both native Expo runtime and Node.js testing
@@ -17,6 +20,18 @@ function isSecureStoreAvailable(): boolean {
 }
 
 /**
+ * Resolves the active storage backend:
+ * 1. DEV_WEB_MODE → WebStorageAdapter (localStorage)
+ * 2. Native → expo-secure-store
+ * 3. Fallback → in-memory Map
+ */
+function getStorageBackend(): 'web' | 'native' | 'memory' {
+  if (DEV_WEB_MODE) return 'web';
+  if (isSecureStoreAvailable()) return 'native';
+  return 'memory';
+}
+
+/**
  * TokenStorage Service:
  * Wraps platform hardware keystores (iOS Keychain / Android Keystore).
  * Note: Storage writes are managed and serialized by the API client's refresh mutex
@@ -24,7 +39,11 @@ function isSecureStoreAvailable(): boolean {
  */
 export const TokenStorage = {
   async getAccessToken(): Promise<string | null> {
-    if (!isSecureStoreAvailable()) {
+    const backend = getStorageBackend();
+    if (backend === 'web') {
+      return WebStorageAdapter.getItemAsync(ACCESS_TOKEN_KEY);
+    }
+    if (backend !== 'native') {
       return memoryStore.get(ACCESS_TOKEN_KEY) || null;
     }
     try {
@@ -35,8 +54,13 @@ export const TokenStorage = {
   },
 
   async setAccessToken(token: string): Promise<void> {
+    const backend = getStorageBackend();
+    if (backend === 'web') {
+      await WebStorageAdapter.setItemAsync(ACCESS_TOKEN_KEY, token);
+      return;
+    }
     memoryStore.set(ACCESS_TOKEN_KEY, token);
-    if (isSecureStoreAvailable()) {
+    if (backend === 'native') {
       try {
         await SecureStore.setItemAsync(ACCESS_TOKEN_KEY, token, {
           keychainAccessible: SecureStore.WHEN_UNLOCKED
@@ -48,7 +72,11 @@ export const TokenStorage = {
   },
 
   async getRefreshToken(): Promise<string | null> {
-    if (!isSecureStoreAvailable()) {
+    const backend = getStorageBackend();
+    if (backend === 'web') {
+      return WebStorageAdapter.getItemAsync(REFRESH_TOKEN_KEY);
+    }
+    if (backend !== 'native') {
       return memoryStore.get(REFRESH_TOKEN_KEY) || null;
     }
     try {
@@ -59,8 +87,13 @@ export const TokenStorage = {
   },
 
   async setRefreshToken(token: string): Promise<void> {
+    const backend = getStorageBackend();
+    if (backend === 'web') {
+      await WebStorageAdapter.setItemAsync(REFRESH_TOKEN_KEY, token);
+      return;
+    }
     memoryStore.set(REFRESH_TOKEN_KEY, token);
-    if (isSecureStoreAvailable()) {
+    if (backend === 'native') {
       try {
         await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, token, {
           keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY
@@ -77,9 +110,15 @@ export const TokenStorage = {
   },
 
   async clearTokens(): Promise<void> {
+    const backend = getStorageBackend();
+    if (backend === 'web') {
+      await WebStorageAdapter.deleteItemAsync(ACCESS_TOKEN_KEY);
+      await WebStorageAdapter.deleteItemAsync(REFRESH_TOKEN_KEY);
+      return;
+    }
     memoryStore.delete(ACCESS_TOKEN_KEY);
     memoryStore.delete(REFRESH_TOKEN_KEY);
-    if (isSecureStoreAvailable()) {
+    if (backend === 'native') {
       try {
         await Promise.all([
           SecureStore.deleteItemAsync(ACCESS_TOKEN_KEY),

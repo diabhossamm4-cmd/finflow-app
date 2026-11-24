@@ -21,6 +21,8 @@ import {
 } from '../../utils/financial-errors';
 import { normalizeApiError } from '../../utils/error-mapping';
 import { NetworkConnectivity } from '../network/network-connectivity';
+import { DEV_WEB_MODE } from '../../utils/platform';
+import { WebStorageAdapter } from './web-storage-adapter';
 
 export const FINFLOW_RECOVERY_KEY = 'finflow_unresolved_mutation_v1';
 export const FINFLOW_QUARANTINE_PREFIX = 'finflow_quarantine_';
@@ -37,6 +39,10 @@ try {
 
 const defaultSecureStoreAdapter: SecureStoreAdapter = {
   async getItemAsync(key: string, options?: any): Promise<string | null> {
+    // DEV WEB MODE: Use localStorage via WebStorageAdapter
+    if (DEV_WEB_MODE) {
+      return WebStorageAdapter.getItemAsync(key, options);
+    }
     if (NativeSecureStore && typeof NativeSecureStore.getItemAsync === 'function') {
       return NativeSecureStore.getItemAsync(key, options);
     }
@@ -44,6 +50,11 @@ const defaultSecureStoreAdapter: SecureStoreAdapter = {
   },
 
   async setItemAsync(key: string, value: string, options?: any): Promise<void> {
+    // DEV WEB MODE: Use localStorage via WebStorageAdapter
+    if (DEV_WEB_MODE) {
+      await WebStorageAdapter.setItemAsync(key, value, options);
+      return;
+    }
     inMemoryStore.set(key, value);
     if (NativeSecureStore && typeof NativeSecureStore.setItemAsync === 'function') {
       await NativeSecureStore.setItemAsync(key, value, options);
@@ -51,6 +62,11 @@ const defaultSecureStoreAdapter: SecureStoreAdapter = {
   },
 
   async deleteItemAsync(key: string, options?: any): Promise<void> {
+    // DEV WEB MODE: Use localStorage via WebStorageAdapter
+    if (DEV_WEB_MODE) {
+      await WebStorageAdapter.deleteItemAsync(key, options);
+      return;
+    }
     inMemoryStore.delete(key);
     if (NativeSecureStore && typeof NativeSecureStore.deleteItemAsync === 'function') {
       await NativeSecureStore.deleteItemAsync(key, options);
@@ -557,6 +573,14 @@ export class FinancialRecoveryStorage {
       this.recoveryInProgress = false;
       this.notify();
     }
+  }
+
+  /**
+   * Authoritatively retires the persisted recovery record and unlocks financial mutations.
+   * Used when an operation is confirmed or reconciled.
+   */
+  static async resolveAndRetireRecord(): Promise<void> {
+    await this.retireRecord();
   }
 
   /**

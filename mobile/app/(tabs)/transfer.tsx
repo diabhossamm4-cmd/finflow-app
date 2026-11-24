@@ -5,10 +5,10 @@ import {
   FlatList,
   TouchableOpacity,
   RefreshControl,
-  SafeAreaView,
   Modal,
   ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTransferStore } from '../../src/stores/transfer-store';
 import { useBeneficiariesQuery } from '../../src/hooks/use-beneficiaries';
 import {
@@ -22,7 +22,6 @@ import { TransferReviewSheet } from '../../src/components/transfer/TransferRevie
 import { TransferReceiptModal } from '../../src/components/transfer/TransferReceiptModal';
 import { BeneficiaryCard } from '../../src/components/beneficiary/BeneficiaryCard';
 import { PinPad } from '../../src/components/security/PinPad';
-import { Button } from '../../src/components/common/Button';
 import { formatMinorUnits } from '../../src/utils/money';
 import { TransferDto } from '../../src/types/transfer.types';
 import { AppError } from '../../src/types/api.types';
@@ -42,10 +41,9 @@ export default function TransferScreen() {
     currency,
     amountCents,
     reference,
-    idempotencyKey,
-    setSelectedBeneficiary,
     acquireIdempotencyKey,
-    resetTransfer
+    resetTransfer,
+    setSelectedBeneficiary
   } = useTransferStore();
 
   const { data: kycData } = useKycStatusQuery();
@@ -67,7 +65,6 @@ export default function TransferScreen() {
 
   const executeMutation = useExecuteTransferMutation();
 
-  // Flattened transfer pages
   const allTransfers = historyData?.pages.flatMap((page) => page.transfers) || [];
 
   const handleOpenPin = () => {
@@ -83,7 +80,6 @@ export default function TransferScreen() {
     setPinError(undefined);
     setApiError(null);
 
-    // Acquire or reuse active idempotency key
     const activeKey = acquireIdempotencyKey();
 
     try {
@@ -98,7 +94,6 @@ export default function TransferScreen() {
         idempotencyKey: activeKey
       });
 
-      // Terminal Success: close PIN pad, show authoritative receipt, reset wizard
       setIsPinModalVisible(false);
       setCompletedTransfer(response.transfer);
       resetTransfer();
@@ -107,10 +102,8 @@ export default function TransferScreen() {
       setApiError(appErr);
 
       if (appErr.statusCode === 401 && String(appErr.message).includes('PIN')) {
-        // Incorrect PIN: keep modal open and display error on PinPad
         setPinError('Incorrect 4-digit PIN. Please re-enter.');
       } else {
-        // Other errors (KYC, Insufficient Funds, Network): close PIN modal and show error banner
         setIsPinModalVisible(false);
       }
     }
@@ -122,34 +115,20 @@ export default function TransferScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0F19' }}>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16 }}>
+    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
+      <View className="flex-1 px-5 pt-4 max-w-4xl mx-auto w-full">
         {/* Top Segmented Tab Control */}
-        <View
-          style={{
-            flexDirection: 'row',
-            backgroundColor: '#1E293B',
-            borderRadius: 12,
-            padding: 4,
-            marginBottom: 20
-          }}
-        >
+        <View className="flex-row bg-slate-200/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 mb-5">
           <TouchableOpacity
             onPress={() => setActiveTab('send')}
-            style={{
-              flex: 1,
-              paddingVertical: 10,
-              alignItems: 'center',
-              borderRadius: 8,
-              backgroundColor: activeTab === 'send' ? '#3B82F6' : 'transparent'
-            }}
+            className={`flex-1 py-2.5 items-center rounded-xl ${
+              activeTab === 'send' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+            }`}
           >
             <Text
-              style={{
-                color: activeTab === 'send' ? '#FFFFFF' : '#94A3B8',
-                fontSize: 14,
-                fontWeight: '700'
-              }}
+              className={`text-xs font-bold ${
+                activeTab === 'send' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+              }`}
             >
               Send Money
             </Text>
@@ -157,20 +136,14 @@ export default function TransferScreen() {
 
           <TouchableOpacity
             onPress={() => setActiveTab('history')}
-            style={{
-              flex: 1,
-              paddingVertical: 10,
-              alignItems: 'center',
-              borderRadius: 8,
-              backgroundColor: activeTab === 'history' ? '#3B82F6' : 'transparent'
-            }}
+            className={`flex-1 py-2.5 items-center rounded-xl ${
+              activeTab === 'history' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+            }`}
           >
             <Text
-              style={{
-                color: activeTab === 'history' ? '#FFFFFF' : '#94A3B8',
-                fontSize: 14,
-                fontWeight: '700'
-              }}
+              className={`text-xs font-bold ${
+                activeTab === 'history' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+              }`}
             >
               Transfer History
             </Text>
@@ -179,27 +152,18 @@ export default function TransferScreen() {
 
         {/* Tab 1: Send Money Wizard */}
         {activeTab === 'send' && (
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             {/* KYC Transaction Limit Exceeded Banner */}
             {apiError && (apiError.statusCode === 422 || apiError.code === 'KYC_LIMIT_EXCEEDED') && (
-              <View
-                style={{
-                  backgroundColor: '#EF444420',
-                  borderWidth: 1,
-                  borderColor: '#EF4444',
-                  borderRadius: 14,
-                  padding: 16,
-                  marginBottom: 16
-                }}
-              >
-                <Text style={{ color: '#EF4444', fontSize: 15, fontWeight: '700', marginBottom: 4 }}>
+              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 mb-4">
+                <Text className="text-rose-500 dark:text-rose-400 text-sm font-bold mb-1">
                   ⚠️ KYC Transaction Limit Exceeded
                 </Text>
-                <Text style={{ color: '#FCA5A5', fontSize: 13, lineHeight: 18 }}>
+                <Text className="text-rose-600 dark:text-rose-300 text-xs leading-relaxed font-medium">
                   {apiError.message}
                 </Text>
                 {apiError.details?.remainingCents !== undefined && (
-                  <Text style={{ color: '#FFFFFF', fontSize: 13, fontWeight: '600', marginTop: 8 }}>
+                  <Text className="text-slate-900 dark:text-white text-xs font-bold mt-2">
                     Remaining Quota:{' '}
                     {formatMinorUnits(
                       String(apiError.details.remainingCents),
@@ -215,29 +179,24 @@ export default function TransferScreen() {
               apiError.code !== 'KYC_LIMIT_EXCEEDED' &&
               apiError.statusCode !== 401 && (
                 <View
-                  style={{
-                    backgroundColor: apiError.isNetworkError ? '#F59E0B20' : '#EF444420',
-                    borderWidth: 1,
-                    borderColor: apiError.isNetworkError ? '#F59E0B' : '#EF4444',
-                    borderRadius: 12,
-                    padding: 14,
-                    marginBottom: 16
-                  }}
+                  className={`border rounded-2xl p-3.5 mb-4 ${
+                    apiError.isNetworkError
+                      ? 'bg-amber-500/10 border-amber-500/30'
+                      : 'bg-rose-500/10 border-rose-500/30'
+                  }`}
                 >
                   <Text
-                    style={{
-                      color: apiError.isNetworkError ? '#F59E0B' : '#EF4444',
-                      fontSize: 14,
-                      fontWeight: '700'
-                    }}
+                    className={`text-xs font-bold ${
+                      apiError.isNetworkError ? 'text-amber-500 dark:text-amber-400' : 'text-rose-500 dark:text-rose-400'
+                    }`}
                   >
                     {apiError.isNetworkError ? 'Network Connection Lost' : 'Transfer Failed'}
                   </Text>
-                  <Text style={{ color: '#E2E8F0', fontSize: 13, marginTop: 4 }}>
+                  <Text className="text-slate-600 dark:text-slate-300 text-xs mt-1 font-medium">
                     {apiError.message}
                   </Text>
                   {apiError.isNetworkError && (
-                    <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 6 }}>
+                    <Text className="text-slate-500 dark:text-slate-400 text-[11px] mt-1.5 font-medium">
                       Idempotency key is preserved. You can safely retry without duplicate deduction.
                     </Text>
                   )}
@@ -246,29 +205,16 @@ export default function TransferScreen() {
 
             {/* Informational KYC Daily Limit Indicator */}
             {kycLimits && (
-              <View
-                style={{
-                  backgroundColor: '#1E293B',
-                  borderRadius: 10,
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  marginBottom: 16,
-                  borderWidth: 1,
-                  borderColor: '#334155',
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center'
-                }}
-              >
-                <Text style={{ color: '#94A3B8', fontSize: 12 }}>
-                  Daily Limit: <Text style={{ color: '#E2E8F0', fontWeight: '600' }}>{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
+              <View className="bg-white dark:bg-slate-900/90 rounded-xl px-3.5 py-2.5 mb-4 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs">
+                  Daily Limit: <Text className="text-slate-800 dark:text-slate-200 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="View full KYC limits"
                   onPress={() => router.push('/(tabs)/profile')}
                 >
-                  <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '600' }}>View Limits →</Text>
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">View Limits →</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -280,9 +226,9 @@ export default function TransferScreen() {
           </View>
         )}
 
-        {/* Tab 2: Transfer History (Infinite Scrolling) */}
+        {/* Tab 2: Transfer History */}
         {activeTab === 'history' && (
-          <View style={{ flex: 1 }}>
+          <View className="flex-1">
             <FlatList
               data={allTransfers}
               keyExtractor={(item) => item.id}
@@ -292,43 +238,25 @@ export default function TransferScreen() {
                 const formattedFee = formatMinorUnits(item.feeCents, itemCurrency);
 
                 return (
-                  <View
-                    style={{
-                      backgroundColor: '#1E293B',
-                      borderRadius: 14,
-                      padding: 16,
-                      marginBottom: 12,
-                      borderWidth: 1,
-                      borderColor: '#334155'
-                    }}
-                  >
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-                      <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
+                  <View className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-3 shadow-sm dark:shadow-none">
+                    <View className="flex-row justify-between mb-1">
+                      <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
                         {item.beneficiaryName}
                       </Text>
-                      <Text style={{ color: '#10B981', fontSize: 16, fontWeight: '800' }}>
+                      <Text className="text-emerald-600 dark:text-emerald-400 text-base font-black">
                         {formattedAmt}
                       </Text>
                     </View>
 
-                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                      <Text style={{ color: '#94A3B8', fontSize: 13 }}>
+                    <View className="flex-row justify-between mb-2.5">
+                      <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
                         {item.reference ? item.reference : 'Money Transfer'}
                       </Text>
-                      <Text style={{ color: '#64748B', fontSize: 12 }}>Fee: {formattedFee}</Text>
+                      <Text className="text-slate-400 dark:text-slate-500 text-xs">Fee: {formattedFee}</Text>
                     </View>
 
-                    <View
-                      style={{
-                        flexDirection: 'row',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        borderTopWidth: 1,
-                        borderTopColor: '#334155',
-                        paddingTop: 8
-                      }}
-                    >
-                      <Text style={{ color: '#64748B', fontSize: 11 }}>
+                    <View className="flex-row justify-between items-center pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
+                      <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-medium">
                         {new Date(item.createdAt || item.created_at || '').toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -336,15 +264,8 @@ export default function TransferScreen() {
                           minute: '2-digit'
                         })}
                       </Text>
-                      <View
-                        style={{
-                          backgroundColor: '#10B98120',
-                          paddingHorizontal: 8,
-                          paddingVertical: 2,
-                          borderRadius: 6
-                        }}
-                      >
-                        <Text style={{ color: '#10B981', fontSize: 10, fontWeight: '700' }}>
+                      <View className="bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded-full">
+                        <Text className="text-emerald-600 dark:text-emerald-400 text-[10px] font-extrabold uppercase tracking-wider">
                           {item.status}
                         </Text>
                       </View>
@@ -356,7 +277,8 @@ export default function TransferScreen() {
                 <RefreshControl
                   refreshing={isHistoryRefetching}
                   onRefresh={() => { refetchHistory(); }}
-                  tintColor="#3B82F6"
+                  tintColor="#6366F1"
+                  colors={['#6366F1']}
                 />
               }
               onEndReached={() => {
@@ -367,22 +289,22 @@ export default function TransferScreen() {
               onEndReachedThreshold={0.5}
               ListFooterComponent={
                 isFetchingNextPage ? (
-                  <View style={{ paddingVertical: 16, alignItems: 'center' }}>
-                    <ActivityIndicator size="small" color="#3B82F6" />
+                  <View className="py-4 items-center">
+                    <ActivityIndicator size="small" color="#6366F1" />
                   </View>
                 ) : undefined
               }
               ListEmptyComponent={
                 !isHistoryLoading ? (
-                  <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 48 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 16, textAlign: 'center' }}>
+                  <View className="items-center justify-center py-12">
+                    <Text className="text-slate-400 text-sm text-center font-medium">
                       No transfers found. Completed transfers will appear here.
                     </Text>
                   </View>
                 ) : undefined
               }
               showsVerticalScrollIndicator={false}
-              contentContainerStyle={{ paddingBottom: 24 }}
+              contentContainerClassName="pb-6"
             />
           </View>
         )}
@@ -394,31 +316,17 @@ export default function TransferScreen() {
           transparent
           onRequestClose={() => setIsRecipientPickerVisible(false)}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.7)', justifyContent: 'flex-end' }}>
-            <View
-              style={{
-                backgroundColor: '#0F172A',
-                borderTopLeftRadius: 24,
-                borderTopRightRadius: 24,
-                padding: 24,
-                maxHeight: '80%',
-                borderWidth: 1,
-                borderColor: '#1E293B'
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: 'row',
-                  justifyContent: 'space-between',
-                  alignItems: 'center',
-                  marginBottom: 16
-                }}
-              >
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+          <View className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4">
+            <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[80%] shadow-2xl">
+              <View className="flex-row justify-between items-center mb-4">
+                <Text className="text-white text-lg font-bold tracking-tight">
                   Select Recipient
                 </Text>
-                <TouchableOpacity onPress={() => setIsRecipientPickerVisible(false)}>
-                  <Text style={{ color: '#94A3B8', fontSize: 18, fontWeight: '600' }}>✕</Text>
+                <TouchableOpacity
+                  onPress={() => setIsRecipientPickerVisible(false)}
+                  className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+                >
+                  <Text className="text-slate-400 text-sm font-bold">✕</Text>
                 </TouchableOpacity>
               </View>
 
@@ -436,8 +344,8 @@ export default function TransferScreen() {
                   />
                 )}
                 ListEmptyComponent={
-                  <View style={{ paddingVertical: 32, alignItems: 'center' }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+                  <View className="py-8 items-center">
+                    <Text className="text-slate-400 text-xs font-medium text-center">
                       No saved beneficiaries. Please add one first from the Beneficiaries tab.
                     </Text>
                   </View>
@@ -467,23 +375,15 @@ export default function TransferScreen() {
             if (!executeMutation.isPending) setIsPinModalVisible(false);
           }}
         >
-          <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.85)', justifyContent: 'center', padding: 20 }}>
-            <View
-              style={{
-                backgroundColor: '#0F172A',
-                borderRadius: 24,
-                padding: 24,
-                borderWidth: 1,
-                borderColor: '#1E293B'
-              }}
-            >
+          <View className="flex-1 bg-black/85 justify-center items-center p-5">
+            <View className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
               {executeMutation.isPending ? (
-                <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                  <ActivityIndicator size="large" color="#3B82F6" style={{ marginBottom: 16 }} />
-                  <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginBottom: 4 }}>
+                <View className="items-center py-10">
+                  <ActivityIndicator size="large" color="#6366F1" className="mb-4" />
+                  <Text className="text-white text-lg font-bold mb-1">
                     Executing Transfer...
                   </Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 13, textAlign: 'center' }}>
+                  <Text className="text-slate-400 text-xs text-center font-medium">
                     Securing atomic double-entry ledger settlement and idempotency lock.
                   </Text>
                 </View>

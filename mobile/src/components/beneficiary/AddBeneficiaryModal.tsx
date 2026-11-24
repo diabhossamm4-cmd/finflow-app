@@ -49,7 +49,6 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
   const handleSave = async () => {
     setFormError(null);
 
-    // Validation
     const cleanName = name.trim();
     if (!cleanName || cleanName.length < 2 || cleanName.length > 100) {
       setFormError('Recipient name must be between 2 and 100 characters');
@@ -91,63 +90,36 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={handleClose}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.7)', justifyContent: 'flex-end' }}
+        className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4"
       >
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            maxHeight: '90%',
-            borderWidth: 1,
-            borderColor: '#1E293B'
-          }}
-        >
+        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
           {/* Header */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 20
-            }}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
+          <View className="flex-row justify-between items-center mb-5">
+            <Text className="text-white text-xl font-bold tracking-tight">
               Add New Beneficiary
             </Text>
-            <TouchableOpacity onPress={handleClose} accessibilityRole="button">
-              <Text style={{ color: '#94A3B8', fontSize: 18, fontWeight: '600' }}>✕</Text>
+            <TouchableOpacity
+              onPress={handleClose}
+              accessibilityRole="button"
+              className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+            >
+              <Text className="text-slate-400 text-sm font-bold">✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Recipient Type Segmented Control */}
-            <View
-              style={{
-                flexDirection: 'row',
-                backgroundColor: '#1E293B',
-                borderRadius: 12,
-                padding: 4,
-                marginBottom: 20
-              }}
-            >
+            <View className="flex-row bg-slate-950 border border-slate-800 rounded-2xl p-1 mb-5">
               <TouchableOpacity
                 onPress={() => setType('BANK')}
-                style={{
-                  flex: 1,
-                  paddingVertical: 10,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: type === 'BANK' ? '#3B82F6' : 'transparent'
-                }}
+                className={`flex-1 py-2.5 items-center rounded-xl ${
+                  type === 'BANK' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+                }`}
               >
                 <Text
-                  style={{
-                    color: type === 'BANK' ? '#FFFFFF' : '#94A3B8',
-                    fontSize: 14,
-                    fontWeight: '700'
-                  }}
+                  className={`text-xs font-bold ${
+                    type === 'BANK' ? 'text-white' : 'text-slate-400'
+                  }`}
                 >
                   Bank Account
                 </Text>
@@ -155,20 +127,14 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
 
               <TouchableOpacity
                 onPress={() => setType('INTERNAL')}
-                style={{
-                  flex: 1,
-                  paddingVertical: 10,
-                  alignItems: 'center',
-                  borderRadius: 8,
-                  backgroundColor: type === 'INTERNAL' ? '#8B5CF6' : 'transparent'
-                }}
+                className={`flex-1 py-2.5 items-center rounded-xl ${
+                  type === 'INTERNAL' ? 'bg-purple-600 shadow-md shadow-purple-600/30' : 'bg-transparent'
+                }`}
               >
                 <Text
-                  style={{
-                    color: type === 'INTERNAL' ? '#FFFFFF' : '#94A3B8',
-                    fontSize: 14,
-                    fontWeight: '700'
-                  }}
+                  className={`text-xs font-bold ${
+                    type === 'INTERNAL' ? 'text-white' : 'text-slate-400'
+                  }`}
                 >
                   FinFlow Peer
                 </Text>
@@ -176,32 +142,26 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
             </View>
 
             {/* Currency Selector */}
-            <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600', marginBottom: 8 }}>
-              RECIPIENT CURRENCY
+            <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
+              Recipient Currency
             </Text>
-            <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+            <View className="flex-row gap-2 mb-4">
               {SUPPORTED_CURRENCIES.map((curr) => {
                 const isSelected = currency === curr;
                 return (
                   <TouchableOpacity
                     key={curr}
                     onPress={() => setCurrency(curr)}
-                    style={{
-                      flex: 1,
-                      paddingVertical: 10,
-                      alignItems: 'center',
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      backgroundColor: isSelected ? '#3B82F620' : '#1E293B',
-                      borderColor: isSelected ? '#3B82F6' : '#334155'
-                    }}
+                    className={`flex-1 py-2.5 items-center rounded-xl border ${
+                      isSelected
+                        ? 'bg-indigo-600/20 border-indigo-500'
+                        : 'bg-slate-950 border-slate-800 active:bg-slate-800'
+                    }`}
                   >
                     <Text
-                      style={{
-                        color: isSelected ? '#60A5FA' : '#94A3B8',
-                        fontWeight: '700',
-                        fontSize: 14
-                      }}
+                      className={`text-xs font-bold ${
+                        isSelected ? 'text-indigo-400' : 'text-slate-400'
+                      }`}
                     >
                       {curr}
                     </Text>
@@ -252,34 +212,25 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
 
             {/* Error Message */}
             {formError && (
-              <View
-                style={{
-                  backgroundColor: '#EF444420',
-                  borderWidth: 1,
-                  borderColor: '#EF4444',
-                  borderRadius: 10,
-                  padding: 12,
-                  marginBottom: 16
-                }}
-              >
-                <Text style={{ color: '#FCA5A5', fontSize: 13 }}>{formError}</Text>
+              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
+                <Text className="text-rose-400 text-xs font-semibold">{formError}</Text>
               </View>
             )}
 
             {/* Buttons */}
-            <View style={{ gap: 10, marginTop: 12, marginBottom: 24 }}>
+            <View className="gap-2.5 mt-3 mb-6">
               <Button
                 title="Save Beneficiary"
                 onPress={handleSave}
                 isLoading={createMutation.isPending}
-                style={{ width: '100%' }}
+                className="w-full"
               />
               <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={handleClose}
                 disabled={createMutation.isPending}
-                style={{ width: '100%' }}
+                className="w-full"
               />
             </View>
           </ScrollView>

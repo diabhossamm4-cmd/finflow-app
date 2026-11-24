@@ -77,105 +77,107 @@ export default function LoginScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ flex: 1, backgroundColor: '#0F172A' }}
+      className="flex-1 bg-slate-950"
     >
       <ScrollView
-        contentContainerStyle={{
-          flexGrow: 1,
-          justifyContent: 'center',
-          paddingHorizontal: 24,
-          paddingVertical: 40
-        }}
+        contentContainerClassName="flex-grow justify-center items-center px-4 sm:px-6 py-10"
         keyboardShouldPersistTaps="handled"
       >
-        {/* Brand Header */}
-        <View style={{ marginBottom: 36, alignItems: 'center' }}>
-          <Text style={{ color: '#3B82F6', fontSize: 32, fontWeight: '800', letterSpacing: 0.5 }}>
-            FinFlow
-          </Text>
-          <Text style={{ color: '#94A3B8', fontSize: 16, marginTop: 6 }}>
-            Sign in to access your multi-currency wallet
-          </Text>
-        </View>
-
-        {/* Global Server Error Banner */}
-        {serverError ? (
-          <View
-            accessibilityLiveRegion="assertive"
-            style={{
-              backgroundColor: '#451A1A',
-              borderColor: '#EF4444',
-              borderWidth: 1,
-              borderRadius: 8,
-              padding: 12,
-              marginBottom: 20
-            }}
-          >
-            <Text style={{ color: '#FCA5A5', fontSize: 14, textAlign: 'center' }}>
-              {serverError}
+        {/* Responsive Card Container */}
+        <View className="w-full max-w-md bg-slate-900/80 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+          {/* Brand Header */}
+          <View className="mb-8 items-center">
+            <View className="w-14 h-14 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 items-center justify-center mb-3">
+              <Text className="text-2xl font-black text-indigo-400 tracking-tighter">FF</Text>
+            </View>
+            <Text className="text-3xl font-extrabold text-white tracking-tight">
+              FinFlow
+            </Text>
+            <Text className="text-sm text-slate-400 mt-1.5 text-center font-medium">
+              Sign in to your institutional-grade wallet
             </Text>
           </View>
-        ) : null}
 
-        {/* Form Fields */}
-        <Input
-          label="Email Address"
-          placeholder="name@example.com"
-          keyboardType="email-address"
-          autoComplete="email"
-          value={email}
-          onChangeText={(text) => {
-            setEmail(text);
-            if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
-          }}
-          error={errors.email}
-        />
+          {/* Global Server Error Banner */}
+          {serverError ? (
+            <View
+              accessibilityLiveRegion="assertive"
+              className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 mb-5"
+            >
+              <Text className="text-xs font-semibold text-rose-300 text-center">
+                {serverError}
+              </Text>
+            </View>
+          ) : null}
 
-        <Input
-          label="Password"
-          placeholder="Enter your password"
-          isPassword
-          autoComplete="password"
-          value={password}
-          onChangeText={(text) => {
-            setPassword(text);
-            if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
-          }}
-          error={errors.password}
-        />
-
-        {/* Sign In Button */}
-        <Button
-          title="Sign In"
-          onPress={handleLogin}
-          isLoading={isSubmitting}
-          style={{ marginTop: 8 }}
-        />
-
-        {/* Biometrics Shortcut Button if enabled */}
-        {biometricsEnabled ? (
-          <Button
-            title="Unlock with Biometrics"
-            variant="outline"
-            onPress={handleBiometricUnlock}
-            style={{ marginTop: 12 }}
+          {/* Form Fields */}
+          <Input
+            label="Email Address"
+            placeholder="name@example.com"
+            keyboardType="email-address"
+            autoComplete="email"
+            value={email}
+            onChangeText={(text) => {
+              setEmail(text);
+              if (errors.email) setErrors((prev) => ({ ...prev, email: '' }));
+            }}
+            error={errors.email}
           />
-        ) : null}
 
-        {/* Navigation Link to Registration */}
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 32 }}>
-          <Text style={{ color: '#94A3B8', fontSize: 14 }}>
-            Don't have an account?{' '}
-          </Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="Navigate to registration"
-            onPress={() => router.push('/(auth)/register')}
-          >
-            <Text style={{ color: '#3B82F6', fontSize: 14, fontWeight: '600' }}>
-              Create Account
+          <Input
+            label="Password"
+            placeholder="Enter your password"
+            isPassword
+            autoComplete="password"
+            value={password}
+            onChangeText={(text) => {
+              setPassword(text);
+              if (errors.password) setErrors((prev) => ({ ...prev, password: '' }));
+            }}
+            error={errors.password}
+          />
+
+          {/* Sign In Button */}
+          <Button
+            title="Sign In"
+            onPress={handleLogin}
+            isLoading={isSubmitting}
+            className="mt-2 w-full"
+          />
+
+          {/* Biometrics Shortcut Button if enabled */}
+          {biometricsEnabled ? (
+            <Button
+              title="Unlock with Biometrics"
+              variant="outline"
+              onPress={handleBiometricUnlock}
+              className="mt-3 w-full"
+            />
+          ) : null}
+
+          {/* Divider */}
+          <View className="flex-row items-center my-6">
+            <View className="flex-1 h-[1px] bg-slate-800" />
+            <Text className="mx-3 text-xs font-semibold text-slate-500 uppercase tracking-widest">or</Text>
+            <View className="flex-1 h-[1px] bg-slate-800" />
+          </View>
+
+          {/* Navigation Link to Registration */}
+          <View className="flex-row justify-center items-center">
+            <Text className="text-slate-400 text-sm font-medium">
+              Don't have an account?{' '}
             </Text>
-          </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Navigate to registration"
+              onPress={() => router.push('/(auth)/register')}
+              className="py-1 px-1 active:opacity-75"
+            >
+              <Text className="text-indigo-400 text-sm font-bold">
+                Create Account
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </ScrollView>
     </KeyboardAvoidingView>

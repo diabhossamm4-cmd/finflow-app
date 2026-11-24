@@ -8,7 +8,10 @@ import {
   RefreshControl,
   ActivityIndicator
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { useColorScheme } from 'nativewind';
 import { useAuthStore } from '../../src/stores/auth-store';
 import { usePreferencesStore } from '../../src/stores/preferences-store';
 import { useKycStatusQuery } from '../../src/hooks/use-kyc';
@@ -23,12 +26,17 @@ const SUPPORTED_CURRENCIES: CurrencyCode[] = ['USD', 'EUR', 'GBP', 'EGP'];
 export default function ProfileScreen() {
   const router = useRouter();
   const { user, logout } = useAuthStore();
+  const { colorScheme, setColorScheme } = useColorScheme();
   const {
     activeCurrency,
     setActiveCurrency,
     biometricsEnabled,
-    setBiometricsEnabled
+    setBiometricsEnabled,
+    theme,
+    setTheme
   } = usePreferencesStore();
+
+  const isDark = colorScheme ? colorScheme === 'dark' : theme !== 'light';
 
   const [isVerificationModalVisible, setIsVerificationModalVisible] = useState(false);
   const [selectedLimitCurrency, setSelectedLimitCurrency] = useState<CurrencyCode>(activeCurrency || 'USD');
@@ -43,6 +51,16 @@ export default function ProfileScreen() {
   const handleLogout = async () => {
     await logout();
     router.replace('/(auth)/login');
+  };
+
+  const handleThemeChange = (newTheme: 'light' | 'dark') => {
+    setColorScheme(newTheme);
+    setTheme(newTheme);
+  };
+
+  const handleToggleTheme = () => {
+    const nextTheme = isDark ? 'light' : 'dark';
+    handleThemeChange(nextTheme);
   };
 
   // Selected currency limits from backend response
@@ -76,71 +94,63 @@ export default function ProfileScreen() {
   );
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B0F19' }}>
+    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ScrollView
-        contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+        contentContainerClassName="p-5 pb-12 max-w-4xl mx-auto w-full"
         refreshControl={
           <RefreshControl
             refreshing={isKycRefetching}
             onRefresh={() => { refetchKyc(); }}
-            tintColor="#3B82F6"
-            colors={['#3B82F6']}
+            tintColor="#6366F1"
+            colors={['#6366F1']}
           />
         }
       >
         {/* User Profile Identity Section */}
-        <View
-          style={{
-            backgroundColor: '#1E293B',
-            borderRadius: 16,
-            padding: 20,
-            marginBottom: 20,
-            borderWidth: 1,
-            borderColor: '#334155'
-          }}
-        >
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}>
-            <View
-              style={{
-                width: 52,
-                height: 52,
-                borderRadius: 26,
-                backgroundColor: '#3B82F6',
-                justifyContent: 'center',
-                alignItems: 'center',
-                marginRight: 16
-              }}
-            >
-              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700' }}>
+        <View className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-5 shadow-sm dark:shadow-lg">
+          <View className="flex-row items-center mb-4">
+            <View className="w-13 h-13 rounded-2xl bg-indigo-600/10 dark:bg-indigo-600/20 border border-indigo-500/20 dark:border-indigo-500/30 justify-center items-center mr-4">
+              <Text className="text-indigo-600 dark:text-indigo-400 text-2xl font-black">
                 {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
               </Text>
             </View>
-            <View style={{ flex: 1 }}>
-              <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+            <View className="flex-1">
+              <Text className="text-slate-900 dark:text-white text-lg font-bold tracking-tight">
                 {user?.fullName || 'FinFlow User'}
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 2 }}>{user?.email}</Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{user?.email}</Text>
             </View>
+
+            {/* Quick Dark/Light Toggle Button */}
+            <TouchableOpacity
+              testID="theme-toggle-quick-button"
+              accessibilityRole="button"
+              accessibilityLabel={`Switch to ${isDark ? 'light' : 'dark'} mode`}
+              onPress={handleToggleTheme}
+              hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+              className="flex-row items-center px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 active:opacity-60"
+            >
+              <Ionicons
+                name={isDark ? 'sunny' : 'moon'}
+                size={14}
+                color={isDark ? '#F59E0B' : '#6366F1'}
+              />
+              <Text className="text-[11px] font-bold ml-1.5 text-slate-800 dark:text-slate-200">
+                {isDark ? 'Light' : 'Dark'}
+              </Text>
+            </TouchableOpacity>
           </View>
 
-          <View
-            style={{
-              borderTopWidth: 1,
-              borderTopColor: '#334155',
-              paddingTop: 12,
-              flexDirection: 'row',
-              justifyContent: 'space-between'
-            }}
-          >
+          <View className="border-t border-slate-100 dark:border-slate-800 pt-3 flex-row justify-between">
             <View>
-              <Text style={{ color: '#64748B', fontSize: 11, textTransform: 'uppercase' }}>Account ID</Text>
-              <Text style={{ color: '#CBD5E1', fontSize: 12, fontFamily: 'monospace', marginTop: 2 }}>
+              <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Account ID</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs font-mono mt-0.5">
                 {user?.id ? `${user.id.slice(0, 8)}...${user.id.slice(-4)}` : 'N/A'}
               </Text>
             </View>
-            <View style={{ alignItems: 'flex-end' }}>
-              <Text style={{ color: '#64748B', fontSize: 11, textTransform: 'uppercase' }}>Member Since</Text>
-              <Text style={{ color: '#CBD5E1', fontSize: 12, marginTop: 2 }}>
+            <View className="items-end">
+              <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Member Since</Text>
+              <Text className="text-slate-700 dark:text-slate-300 text-xs mt-0.5 font-medium">
                 {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '2026'}
               </Text>
             </View>
@@ -149,9 +159,9 @@ export default function ProfileScreen() {
 
         {/* KYC Verification & Tier Status Card */}
         {isKycLoading ? (
-          <View style={{ padding: 24, alignItems: 'center' }}>
-            <ActivityIndicator size="small" color="#3B82F6" />
-            <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 8 }}>Loading verification status...</Text>
+          <View className="p-6 items-center">
+            <ActivityIndicator size="small" color="#6366F1" />
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-2">Loading verification status...</Text>
           </View>
         ) : (
           <KycTierCard
@@ -164,18 +174,18 @@ export default function ProfileScreen() {
         )}
 
         {/* Transaction Limits Section */}
-        <View style={{ marginBottom: 24 }}>
-          <View style={{ marginBottom: 12 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700' }}>
+        <View className="mb-6">
+          <View className="mb-3 px-1">
+            <Text className="text-slate-900 dark:text-white text-lg font-bold tracking-tight">
               Transaction & Exchange Limits
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 2 }}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
               Regulatory transfer & exchange ceilings applied in UTC calendar windows.
             </Text>
           </View>
 
           {/* Currency Switcher */}
-          <View style={{ flexDirection: 'row', gap: 8, marginBottom: 16 }}>
+          <View className="flex-row gap-2 mb-4">
             {SUPPORTED_CURRENCIES.map((curr) => {
               const isSelected = selectedLimitCurrency === curr;
               return (
@@ -184,22 +194,18 @@ export default function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`View limits in ${curr}`}
                   onPress={() => setSelectedLimitCurrency(curr)}
-                  style={{
-                    flex: 1,
-                    backgroundColor: isSelected ? '#1E3A8A' : '#1E293B',
-                    paddingVertical: 8,
-                    borderRadius: 8,
-                    borderWidth: 1,
-                    borderColor: isSelected ? '#3B82F6' : '#334155',
-                    alignItems: 'center'
-                  }}
+                  className={`flex-1 py-2.5 rounded-xl border items-center ${
+                    isSelected
+                      ? 'bg-indigo-600/10 dark:bg-indigo-600/20 border-indigo-500'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                  }`}
                 >
                   <Text
-                    style={{
-                      color: isSelected ? '#93C5FD' : '#94A3B8',
-                      fontSize: 13,
-                      fontWeight: '700'
-                    }}
+                    className={`text-xs font-bold ${
+                      isSelected
+                        ? 'text-indigo-600 dark:text-indigo-400'
+                        : 'text-slate-600 dark:text-slate-400'
+                    }`}
                   >
                     {curr}
                   </Text>
@@ -209,28 +215,16 @@ export default function ProfileScreen() {
           </View>
 
           {/* Per-Transaction Limit Box */}
-          <View
-            style={{
-              backgroundColor: '#1E293B',
-              borderRadius: 12,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: '#334155',
-              marginBottom: 12,
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}
-          >
+          <View className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 mb-3 flex-row justify-between items-center shadow-sm">
             <View>
-              <Text style={{ color: '#94A3B8', fontSize: 12, textTransform: 'uppercase' }}>
+              <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                 Per-Transaction Limit
               </Text>
-              <Text style={{ color: '#64748B', fontSize: 11, marginTop: 2 }}>
+              <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">
                 Maximum amount per individual transfer or conversion
               </Text>
             </View>
-            <Text style={{ color: '#F8FAFC', fontSize: 16, fontWeight: '700' }}>
+            <Text className="text-slate-900 dark:text-slate-100 text-base font-bold">
               {formattedPerTx}
             </Text>
           </View>
@@ -259,61 +253,97 @@ export default function ProfileScreen() {
         </View>
 
         {/* Security & Preferences Section */}
-        <View
-          style={{
-            backgroundColor: '#1E293B',
-            borderRadius: 16,
-            padding: 20,
-            marginBottom: 24,
-            borderWidth: 1,
-            borderColor: '#334155'
-          }}
-        >
-          <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700', marginBottom: 16 }}>
+        <View className="bg-white dark:bg-slate-900/90 rounded-3xl p-5 mb-6 border border-slate-200 dark:border-slate-800 shadow-sm">
+          <Text className="text-slate-900 dark:text-white text-base font-bold mb-4">
             Security & Preferences
           </Text>
 
+          {/* Theme Appearance Mode Toggle */}
+          <View className="flex-row justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
+            <View className="flex-1 mr-4">
+              <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold">
+                Theme Appearance
+              </Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+                Switch between Light and Dark interface
+              </Text>
+            </View>
+
+            <View className="flex-row bg-slate-100 dark:bg-slate-950 p-1 rounded-2xl border border-slate-200 dark:border-slate-800">
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Switch to Light Theme"
+                onPress={() => handleThemeChange('light')}
+                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
+                  !isDark ? 'bg-white' : 'bg-transparent'
+                }`}
+              >
+                <Ionicons
+                  name="sunny"
+                  size={14}
+                  color={!isDark ? '#F59E0B' : '#64748B'}
+                />
+                <Text
+                  className={`text-xs ml-1.5 font-bold ${
+                    !isDark ? 'text-slate-900' : 'text-slate-400'
+                  }`}
+                >
+                  Light
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                accessibilityRole="button"
+                accessibilityLabel="Switch to Dark Theme"
+                onPress={() => handleThemeChange('dark')}
+                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
+                  isDark ? 'bg-slate-800' : 'bg-transparent'
+                }`}
+              >
+                <Ionicons
+                  name="moon"
+                  size={14}
+                  color={isDark ? '#6366F1' : '#64748B'}
+                />
+                <Text
+                  className={`text-xs ml-1.5 font-bold ${
+                    isDark ? 'text-white' : 'text-slate-400'
+                  }`}
+                >
+                  Dark
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+
           {/* Biometrics Toggle */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              paddingVertical: 8,
-              borderBottomWidth: 1,
-              borderBottomColor: '#334155'
-            }}
-          >
-            <View style={{ flex: 1, marginRight: 16 }}>
-              <Text style={{ color: '#E2E8F0', fontSize: 14, fontWeight: '600' }}>
+          <View className="flex-row justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
+            <View className="flex-1 mr-4">
+              <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold">
                 Biometric App Unlock
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 2 }}>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
                 Prompt Face ID / Fingerprint on application launch
               </Text>
             </View>
             <Switch
               value={biometricsEnabled}
               onValueChange={setBiometricsEnabled}
-              trackColor={{ false: '#334155', true: '#2563EB' }}
-              thumbColor={biometricsEnabled ? '#FFFFFF' : '#94A3B8'}
+              trackColor={{ false: '#CBD5E1', true: '#4F46E5' }}
+              thumbColor={biometricsEnabled ? '#FFFFFF' : '#F1F5F9'}
             />
           </View>
 
           {/* Primary Display Currency */}
-          <View
-            style={{
-              paddingTop: 16
-            }}
-          >
-            <Text style={{ color: '#E2E8F0', fontSize: 14, fontWeight: '600', marginBottom: 4 }}>
+          <View className="pt-4">
+            <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold mb-1">
               Primary Display Currency
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 12, marginBottom: 12 }}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mb-3">
               Default currency view for wallet balances
             </Text>
 
-            <View style={{ flexDirection: 'row', gap: 8 }}>
+            <View className="flex-row gap-2">
               {SUPPORTED_CURRENCIES.map((curr) => {
                 const isSelected = activeCurrency === curr;
                 return (
@@ -322,22 +352,18 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Set default display currency to ${curr}`}
                     onPress={() => setActiveCurrency(curr)}
-                    style={{
-                      flex: 1,
-                      backgroundColor: isSelected ? '#1E3A8A' : '#0F172A',
-                      paddingVertical: 8,
-                      borderRadius: 8,
-                      borderWidth: 1,
-                      borderColor: isSelected ? '#3B82F6' : '#334155',
-                      alignItems: 'center'
-                    }}
+                    className={`flex-1 py-2 rounded-xl border items-center ${
+                      isSelected
+                        ? 'bg-indigo-600/10 dark:bg-indigo-600/20 border-indigo-500'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                    }`}
                   >
                     <Text
-                      style={{
-                        color: isSelected ? '#93C5FD' : '#94A3B8',
-                        fontSize: 12,
-                        fontWeight: '700'
-                      }}
+                      className={`text-xs font-bold ${
+                        isSelected
+                          ? 'text-indigo-600 dark:text-indigo-400'
+                          : 'text-slate-600 dark:text-slate-400'
+                      }`}
                     >
                       {curr}
                     </Text>
@@ -353,16 +379,9 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Log out of FinFlow"
           onPress={handleLogout}
-          style={{
-            backgroundColor: '#1E293B',
-            borderRadius: 12,
-            paddingVertical: 14,
-            alignItems: 'center',
-            borderWidth: 1,
-            borderColor: '#EF444440'
-          }}
+          className="bg-rose-500/10 border border-rose-500/20 rounded-2xl py-3.5 items-center active:bg-rose-500/20"
         >
-          <Text style={{ color: '#EF4444', fontSize: 15, fontWeight: '600' }}>
+          <Text className="text-rose-500 dark:text-rose-400 text-sm font-bold">
             Log Out of Account
           </Text>
         </TouchableOpacity>
@@ -374,6 +393,6 @@ export default function ProfileScreen() {
         onClose={() => setIsVerificationModalVisible(false)}
         onSuccess={() => refetchKyc()}
       />
-    </View>
+    </SafeAreaView>
   );
 }

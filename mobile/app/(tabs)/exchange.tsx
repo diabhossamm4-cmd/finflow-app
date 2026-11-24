@@ -5,9 +5,9 @@ import {
   ScrollView,
   TouchableOpacity,
   KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator
+  Platform
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
 import { useWalletQuery } from '../../src/hooks/use-wallet';
@@ -114,7 +114,6 @@ export default function ExchangeScreen() {
   const handleExecuteExchange = async () => {
     if (!activeQuote) return;
 
-    // Reject client-side if quote has expired locally
     if (expiryStatus?.isExpired) {
       setApiError('Exchange quote has expired. Please request a fresh quote.');
       return;
@@ -123,7 +122,6 @@ export default function ExchangeScreen() {
     setApiError(null);
     setKycErrorDetails(null);
 
-    // Cryptographic Idempotency Key (Preserved across ambiguous retries)
     const idempotencyKey = idempotencyManager.getOrCreateKey('exchange_operation');
 
     try {
@@ -132,12 +130,10 @@ export default function ExchangeScreen() {
         idempotencyKey
       });
 
-      // Success: retire idempotency key and clear active quote
       idempotencyManager.clearKey('exchange_operation');
       setActiveQuote(null);
       setSuccessResult(result);
     } catch (err: any) {
-      // Check for KYC Limit Exceeded
       if (err.statusCode === 422 || err.code === 'KYC_LIMIT_EXCEEDED') {
         setKycErrorDetails(
           err.message || 'Transaction exceeds your KYC limit. Please verify your account for higher limits.'
@@ -147,7 +143,6 @@ export default function ExchangeScreen() {
         setActiveQuote(null);
         idempotencyManager.clearKey('exchange_operation');
       } else {
-        // Ambiguous failure: keep idempotency key intact for safe user retry
         setApiError(err.message || 'Exchange failed. You can safely retry.');
       }
     }
@@ -164,95 +159,68 @@ export default function ExchangeScreen() {
   };
 
   return (
-    <View style={{ flex: 1, backgroundColor: '#0B0F19' }}>
+    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={{ flex: 1 }}
+        className="flex-1"
       >
         <ScrollView
-          contentContainerStyle={{ padding: 20, paddingBottom: 40 }}
+          contentContainerClassName="p-5 pb-12 max-w-4xl mx-auto w-full"
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
-          <View style={{ marginBottom: 20 }}>
-            <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '700' }}>
+          <View className="mb-6 px-1">
+            <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight">
               Currency Exchange
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 14, marginTop: 4 }}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-1">
               Instant conversion with double-entry ledger guarantee
             </Text>
           </View>
 
           {successResult ? (
             /* Success View */
-            <View
-              style={{
-                backgroundColor: '#1E293B',
-                borderRadius: 16,
-                padding: 24,
-                alignItems: 'center',
-                borderWidth: 1,
-                borderColor: '#10B98140'
-              }}
-            >
-              <View
-                style={{
-                  width: 64,
-                  height: 64,
-                  borderRadius: 32,
-                  backgroundColor: '#10B98120',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  marginBottom: 16
-                }}
-              >
-                <Text style={{ color: '#10B981', fontSize: 32, fontWeight: 'bold' }}>✓</Text>
+            <View className="bg-white dark:bg-slate-900/90 rounded-3xl p-6 items-center border border-emerald-500/30 shadow-sm dark:shadow-xl">
+              <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center mb-4">
+                <Text className="text-emerald-500 dark:text-emerald-400 text-3xl font-black">✓</Text>
               </View>
-              <Text style={{ color: '#FFFFFF', fontSize: 22, fontWeight: '700', marginBottom: 8 }}>
+              <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mb-2">
                 Conversion Completed!
               </Text>
-              <Text style={{ color: '#94A3B8', fontSize: 14, textAlign: 'center', marginBottom: 24 }}>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs text-center mb-6 max-w-xs font-medium">
                 Your balances have been updated automatically across both currencies.
               </Text>
 
               {/* Conversion Details */}
-              <View
-                style={{
-                  backgroundColor: '#0F172A',
-                  borderRadius: 12,
-                  padding: 16,
-                  width: '100%',
-                  marginBottom: 24
-                }}
-              >
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>You Exchanged</Text>
-                  <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+              <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 w-full mb-6 border border-slate-200 dark:border-slate-800">
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">You Exchanged</Text>
+                  <Text className="text-slate-900 dark:text-white text-xs font-bold">
                     {formatMinorUnits(successResult.debitedCents, successResult.fromCurrency)}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>You Received</Text>
-                  <Text style={{ color: '#10B981', fontSize: 15, fontWeight: '700' }}>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">You Received</Text>
+                  <Text className="text-emerald-600 dark:text-emerald-400 text-sm font-extrabold">
                     {formatMinorUnits(successResult.creditedCents, successResult.toCurrency)}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>Platform Fee</Text>
-                  <Text style={{ color: '#64748B', fontSize: 13 }}>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Platform Fee</Text>
+                  <Text className="text-slate-400 dark:text-slate-500 text-xs font-semibold">
                     {formatMinorUnits(successResult.feeCents, successResult.fromCurrency)}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>Effective Rate</Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '500' }}>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Effective Rate</Text>
+                  <Text className="text-slate-700 dark:text-slate-300 text-xs font-bold">
                     1 {successResult.fromCurrency} = {successResult.rate} {successResult.toCurrency}
                   </Text>
                 </View>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 13 }}>Reference</Text>
-                  <Text style={{ color: '#64748B', fontSize: 11, fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace' }}>
-                    {successResult.exchangeId}
+                <View className="flex-row justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
+                  <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Reference</Text>
+                  <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
+                    {successResult.exchangeId.slice(0, 16)}...
                   </Text>
                 </View>
               </View>
@@ -260,25 +228,25 @@ export default function ExchangeScreen() {
               <Button
                 title="Make Another Exchange"
                 onPress={handleReset}
-                style={{ width: '100%' }}
+                className="w-full"
               />
             </View>
           ) : (
             /* Exchange Input & Quote Form */
             <View>
               {/* Source Currency Selector & Available Balance */}
-              <View style={{ marginBottom: 16 }}>
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '500' }}>
+              <View className="mb-4">
+                <View className="flex-row justify-between mb-2 px-1">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">
                     You Send
                   </Text>
-                  <Text style={{ color: '#64748B', fontSize: 13 }}>
+                  <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">
                     Available: {sourceBalanceFormatted}
                   </Text>
                 </View>
 
                 {/* Source Currency Tabs */}
-                <View style={{ flexDirection: 'row', gap: 8, marginBottom: 12 }}>
+                <View className="flex-row gap-2 mb-3">
                   {SUPPORTED_CURRENCIES.map((curr) => {
                     const isSelected = fromCurrency === curr;
                     return (
@@ -289,23 +257,18 @@ export default function ExchangeScreen() {
                         onPress={() => {
                           setFromCurrency(curr);
                           if (toCurrency === curr) {
-                            // Switch destination to different currency
                             const alt = SUPPORTED_CURRENCIES.find((c) => c !== curr) || 'EUR';
                             setToCurrency(alt);
                           }
                           setActiveQuote(null);
                         }}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 10,
-                          borderRadius: 8,
-                          backgroundColor: isSelected ? '#3B82F6' : '#1E293B',
-                          alignItems: 'center',
-                          borderWidth: 1,
-                          borderColor: isSelected ? '#60A5FA' : '#334155'
-                        }}
+                        className={`flex-1 py-2.5 rounded-xl border items-center ${
+                          isSelected
+                            ? 'bg-indigo-600 border-indigo-500'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                        }`}
                       >
-                        <Text style={{ color: isSelected ? '#FFFFFF' : '#94A3B8', fontWeight: '700' }}>
+                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-600 dark:text-slate-400'}`}>
                           {curr}
                         </Text>
                       </TouchableOpacity>
@@ -315,29 +278,16 @@ export default function ExchangeScreen() {
 
                 {/* Informational KYC Daily Limit Indicator */}
                 {kycLimits && (
-                  <View
-                    style={{
-                      backgroundColor: '#1E293B',
-                      borderRadius: 10,
-                      paddingHorizontal: 14,
-                      paddingVertical: 10,
-                      marginBottom: 12,
-                      borderWidth: 1,
-                      borderColor: '#334155',
-                      flexDirection: 'row',
-                      justifyContent: 'space-between',
-                      alignItems: 'center'
-                    }}
-                  >
-                    <Text style={{ color: '#94A3B8', fontSize: 12 }}>
-                      Daily Limit: <Text style={{ color: '#E2E8F0', fontWeight: '600' }}>{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
+                  <View className="bg-white dark:bg-slate-900/90 rounded-xl px-3.5 py-2.5 mb-3 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs">
+                      Daily Limit: <Text className="text-slate-800 dark:text-slate-200 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
                     </Text>
                     <TouchableOpacity
                       accessibilityRole="button"
                       accessibilityLabel="View full KYC limits"
                       onPress={() => router.push('/(tabs)/profile')}
                     >
-                      <Text style={{ color: '#38BDF8', fontSize: 12, fontWeight: '600' }}>View Limits →</Text>
+                      <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">View Limits →</Text>
                     </TouchableOpacity>
                   </View>
                 )}
@@ -360,32 +310,25 @@ export default function ExchangeScreen() {
               </View>
 
               {/* Swap Button */}
-              <View style={{ alignItems: 'center', marginVertical: 4 }}>
+              <View className="items-center my-1">
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Swap currencies"
                   onPress={handleSwap}
-                  style={{
-                    backgroundColor: '#1E293B',
-                    paddingVertical: 8,
-                    paddingHorizontal: 16,
-                    borderRadius: 20,
-                    borderWidth: 1,
-                    borderColor: '#3B82F6'
-                  }}
+                  className="bg-white dark:bg-slate-900 border border-indigo-500/30 dark:border-indigo-500/40 py-2 px-4 rounded-full active:bg-indigo-50 dark:active:bg-indigo-600/10 flex-row items-center shadow-sm dark:shadow-none"
                 >
-                  <Text style={{ color: '#3B82F6', fontSize: 14, fontWeight: '700' }}>
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-wide">
                     ⇅ Swap Currencies
                   </Text>
                 </TouchableOpacity>
               </View>
 
               {/* Destination Currency Selector */}
-              <View style={{ marginTop: 12, marginBottom: 24 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 14, fontWeight: '500', marginBottom: 8 }}>
+              <View className="mt-3 mb-6">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 px-1">
                   You Receive
                 </Text>
-                <View style={{ flexDirection: 'row', gap: 8 }}>
+                <View className="flex-row gap-2">
                   {SUPPORTED_CURRENCIES.map((curr) => {
                     const isSelected = toCurrency === curr;
                     const isDisabled = fromCurrency === curr;
@@ -399,18 +342,15 @@ export default function ExchangeScreen() {
                           setToCurrency(curr);
                           setActiveQuote(null);
                         }}
-                        style={{
-                          flex: 1,
-                          paddingVertical: 10,
-                          borderRadius: 8,
-                          backgroundColor: isSelected ? '#10B981' : isDisabled ? '#0F172A' : '#1E293B',
-                          alignItems: 'center',
-                          borderWidth: 1,
-                          borderColor: isSelected ? '#34D399' : isDisabled ? '#1E293B' : '#334155',
-                          opacity: isDisabled ? 0.4 : 1
-                        }}
+                        className={`flex-1 py-2.5 rounded-xl border items-center ${
+                          isSelected
+                            ? 'bg-emerald-600 border-emerald-500'
+                            : isDisabled
+                            ? 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-900 opacity-40'
+                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                        }`}
                       >
-                        <Text style={{ color: isSelected ? '#FFFFFF' : '#94A3B8', fontWeight: '700' }}>
+                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-600 dark:text-slate-400'}`}>
                           {curr}
                         </Text>
                       </TouchableOpacity>
@@ -424,53 +364,37 @@ export default function ExchangeScreen() {
                 <View
                   accessibilityRole="summary"
                   accessibilityLabel="Authoritative Exchange Quote"
-                  style={{
-                    backgroundColor: '#1E293B',
-                    borderRadius: 16,
-                    padding: 20,
-                    marginBottom: 24,
-                    borderWidth: 1,
-                    borderColor: expiryStatus?.isExpired
-                      ? '#EF4444'
+                  className={`bg-white dark:bg-slate-900/90 rounded-3xl p-5 mb-6 border shadow-sm dark:shadow-xl ${
+                    expiryStatus?.isExpired
+                      ? 'border-rose-500/80 bg-rose-50 dark:bg-rose-500/5'
                       : expiryStatus?.isExpiringSoon
-                      ? '#F59E0B'
-                      : '#3B82F6'
-                  }}
+                      ? 'border-amber-500/80 bg-amber-50 dark:bg-amber-500/5'
+                      : 'border-indigo-500/30 dark:border-indigo-500/50'
+                  }`}
                 >
                   {/* Countdown Header */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '700' }}>
+                  <View className="flex-row justify-between items-center mb-4">
+                    <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
                       Authoritative Quote
                     </Text>
 
                     <View
-                      style={{
-                        backgroundColor: expiryStatus?.isExpired
-                          ? '#EF444420'
+                      className={`px-3 py-1 rounded-full border ${
+                        expiryStatus?.isExpired
+                          ? 'bg-rose-500/20 border-rose-500/40'
                           : expiryStatus?.isExpiringSoon
-                          ? '#F59E0B20'
-                          : '#10B98120',
-                        paddingHorizontal: 10,
-                        paddingVertical: 4,
-                        borderRadius: 12,
-                        borderWidth: 1,
-                        borderColor: expiryStatus?.isExpired
-                          ? '#EF444440'
-                          : expiryStatus?.isExpiringSoon
-                          ? '#F59E0B40'
-                          : '#10B98140'
-                      }}
+                          ? 'bg-amber-500/20 border-amber-500/40'
+                          : 'bg-emerald-500/20 border-emerald-500/40'
+                      }`}
                     >
                       <Text
-                        style={{
-                          color: expiryStatus?.isExpired
-                            ? '#EF4444'
+                        className={`text-xs font-extrabold uppercase ${
+                          expiryStatus?.isExpired
+                            ? 'text-rose-500 dark:text-rose-400'
                             : expiryStatus?.isExpiringSoon
-                            ? '#F59E0B'
-                            : '#10B981',
-                          fontSize: 12,
-                          fontWeight: '700'
-                        }}
+                            ? 'text-amber-500 dark:text-amber-400'
+                            : 'text-emerald-600 dark:text-emerald-400'
+                        }`}
                       >
                         {expiryStatus?.isExpired
                           ? 'EXPIRED'
@@ -479,39 +403,33 @@ export default function ExchangeScreen() {
                     </View>
                   </View>
 
-                  {/* Authoritative Financial Values */}
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>Source Amount</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                  {/* Financial Values */}
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Source Amount</Text>
+                    <Text className="text-slate-900 dark:text-white text-xs font-bold">
                       {formatMinorUnits(activeQuote.sourceAmountCents, activeQuote.fromCurrency)}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>Guaranteed Rate</Text>
-                    <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Guaranteed Rate</Text>
+                    <Text className="text-slate-800 dark:text-slate-200 text-xs font-semibold">
                       1 {activeQuote.fromCurrency} = {activeQuote.rate} {activeQuote.toCurrency}
                     </Text>
                   </View>
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 10 }}>
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>Platform Fee (0.5%)</Text>
-                    <Text style={{ color: '#94A3B8', fontSize: 14 }}>
+                  <View className="flex-row justify-between mb-2">
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Platform Fee (0.5%)</Text>
+                    <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">
                       {formatMinorUnits(activeQuote.feeCents, activeQuote.fromCurrency)}
                     </Text>
                   </View>
 
-                  <View
-                    style={{
-                      height: 1,
-                      backgroundColor: '#334155',
-                      marginVertical: 12
-                    }}
-                  />
+                  <View className="h-[1px] bg-slate-200 dark:bg-slate-800 my-3" />
 
-                  <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>You Receive</Text>
-                    <Text style={{ color: '#10B981', fontSize: 20, fontWeight: '800' }}>
+                  <View className="flex-row justify-between items-center">
+                    <Text className="text-slate-900 dark:text-white text-sm font-bold">You Receive</Text>
+                    <Text className="text-emerald-600 dark:text-emerald-400 text-xl font-black">
                       {formatMinorUnits(activeQuote.targetAmountCents, activeQuote.toCurrency)}
                     </Text>
                   </View>
@@ -522,19 +440,12 @@ export default function ExchangeScreen() {
               {kycErrorDetails && (
                 <View
                   accessibilityLiveRegion="assertive"
-                  style={{
-                    backgroundColor: '#EF444420',
-                    borderWidth: 1,
-                    borderColor: '#EF4444',
-                    borderRadius: 12,
-                    padding: 16,
-                    marginBottom: 20
-                  }}
+                  className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 mb-5"
                 >
-                  <Text style={{ color: '#EF4444', fontSize: 14, fontWeight: '700', marginBottom: 4 }}>
+                  <Text className="text-rose-400 text-sm font-bold mb-1">
                     KYC Transaction Limit Exceeded
                   </Text>
-                  <Text style={{ color: '#FCA5A5', fontSize: 13, lineHeight: 18 }}>
+                  <Text className="text-rose-300 text-xs leading-relaxed font-medium">
                     {kycErrorDetails}
                   </Text>
                 </View>
@@ -544,19 +455,12 @@ export default function ExchangeScreen() {
               {apiError && !kycErrorDetails && (
                 <View
                   accessibilityLiveRegion="assertive"
-                  style={{
-                    backgroundColor: '#EF444415',
-                    borderWidth: 1,
-                    borderColor: '#EF4444',
-                    borderRadius: 12,
-                    padding: 14,
-                    marginBottom: 20
-                  }}
+                  className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-5"
                 >
-                  <Text style={{ color: '#EF4444', fontSize: 14, fontWeight: '600' }}>
+                  <Text className="text-rose-400 text-xs font-bold">
                     {apiError}
                   </Text>
-                  <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 4 }}>
+                  <Text className="text-slate-400 text-[11px] mt-1 font-medium">
                     Idempotency is preserved for ambiguous network requests.
                   </Text>
                 </View>
@@ -568,7 +472,7 @@ export default function ExchangeScreen() {
                   title="Get FX Quote"
                   isLoading={quoteMutation.isPending}
                   onPress={handleGetQuote}
-                  style={{ width: '100%', marginBottom: 12 }}
+                  className="w-full mb-3"
                 />
               ) : expiryStatus?.isExpired ? (
                 <Button
@@ -576,21 +480,22 @@ export default function ExchangeScreen() {
                   variant="outline"
                   isLoading={quoteMutation.isPending}
                   onPress={handleGetQuote}
-                  style={{ width: '100%', marginBottom: 12 }}
+                  className="w-full mb-3"
                 />
               ) : (
-                <View style={{ gap: 12 }}>
+                <View className="gap-3">
                   <Button
                     title="Confirm & Convert"
+                    variant="primary"
                     isLoading={exchangeMutation.isPending}
                     onPress={handleExecuteExchange}
-                    style={{ width: '100%', backgroundColor: '#10B981' }}
+                    className="w-full bg-emerald-600 active:bg-emerald-700"
                   />
                   <Button
                     title="Cancel"
                     variant="secondary"
                     onPress={() => setActiveQuote(null)}
-                    style={{ width: '100%' }}
+                    className="w-full"
                   />
                 </View>
               )}
@@ -598,6 +503,6 @@ export default function ExchangeScreen() {
           )}
         </ScrollView>
       </KeyboardAvoidingView>
-    </View>
+    </SafeAreaView>
   );
 }

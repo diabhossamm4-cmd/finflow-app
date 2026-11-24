@@ -3,13 +3,16 @@ import { Slot } from 'expo-router';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
+import { useColorScheme } from 'nativewind';
 import { queryClient } from '../src/config/query-client';
 import { useAuthStore } from '../src/stores/auth-store';
+import { usePreferencesStore } from '../src/stores/preferences-store';
 import { useRecoveryInit } from '../src/hooks/use-recovery-init';
 import { SecurityGateSplash } from '../src/components/security/SecurityGateSplash';
 import { FailClosedSecurityBlockScreen } from '../src/components/security/FailClosedSecurityBlockScreen';
 import { RecoveryBanner } from '../src/components/security/RecoveryBanner';
 import { PrivacyShieldOverlay } from '../src/components/security/PrivacyShieldOverlay';
+import { DevWebBanner } from '../src/components/common/DevWebBanner';
 import '../global.css';
 
 let NativeAppState: any = null;
@@ -24,6 +27,8 @@ try {
 }
 
 export default function RootLayout() {
+  const { colorScheme, setColorScheme } = useColorScheme();
+  const theme = usePreferencesStore((state) => state.theme);
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const isAuthLoading = useAuthStore((state) => state.isLoading) && useAuthStore.getState().isLoading;
   const { isInitialized, fatalBlock, fatalReason, pendingRecord } = useRecoveryInit();
@@ -32,6 +37,16 @@ export default function RootLayout() {
   useEffect(() => {
     initializeAuth();
   }, [initializeAuth]);
+
+  // Sync theme with NativeWind only when store preference changes
+  useEffect(() => {
+    if (theme && (theme === 'light' || theme === 'dark')) {
+      setColorScheme(theme);
+    }
+  }, [theme, setColorScheme]);
+
+  const activeScheme = colorScheme || theme || 'dark';
+  const statusBarStyle = activeScheme === 'dark' ? 'light' : 'dark';
 
   // App Backgrounding Privacy Shield: Obscure screen when inactive or in background
   useEffect(() => {
@@ -59,7 +74,7 @@ export default function RootLayout() {
   if (fatalBlock) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={statusBarStyle} />
         <FailClosedSecurityBlockScreen
           testID="security-fatal-block"
           reason={fatalReason || 'SECURITY_INTEGRITY_VIOLATION'}
@@ -72,7 +87,7 @@ export default function RootLayout() {
   if (!isInitialized || isAuthLoading) {
     return (
       <SafeAreaProvider>
-        <StatusBar style="auto" />
+        <StatusBar style={statusBarStyle} />
         <SecurityGateSplash testID="security-gate-splash" />
       </SafeAreaProvider>
     );
@@ -82,7 +97,8 @@ export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <QueryClientProvider client={queryClient}>
-        <StatusBar style="auto" />
+        <StatusBar style={statusBarStyle} />
+        <DevWebBanner />
         {pendingRecord && <RecoveryBanner testID="recovery-banner" record={pendingRecord} />}
         {isBackgrounded && <PrivacyShieldOverlay testID="privacy-shield-overlay" />}
         <Slot />

@@ -11,17 +11,6 @@ export interface KycLimitGaugeProps {
   currency: string;
 }
 
-/**
- * KycLimitGauge
- *
- * CRITICAL FINANCIAL & ARCHITECTURAL INVARIANT:
- * This component is STRICTLY A VISUAL UI PRESENTATION COMPONENT.
- * It MUST NEVER participate in financial authorization, client-side pre-flight clearance,
- * or transaction eligibility checks. The backend PostgreSQL transaction lock is the sole authority.
- *
- * All mathematics are performed with BigInt scale multiplication before integer division
- * to guarantee zero floating-point inaccuracies. Integer floor truncation is explicitly documented.
- */
 export function KycLimitGauge({
   label,
   usageCents,
@@ -39,7 +28,6 @@ export function KycLimitGauge({
     const limit = BigInt(limitCents || '0');
 
     if (limit > 0n) {
-      // Scale multiplication (usage * 100n) before integer division provides deterministic integer percentage
       percentInt = Number((usage * 100n) / limit);
       progressWidth = Math.max(0, Math.min(100, percentInt));
     }
@@ -48,61 +36,38 @@ export function KycLimitGauge({
     progressWidth = 0;
   }
 
-  // Visual warning colors: normal (emerald), near limit >=80% (amber), reached limit >=100% (red)
   const isNearLimit = percentInt >= 80 && percentInt < 100;
   const isAtOrExceeded = percentInt >= 100;
 
-  const barColor = isAtOrExceeded ? '#EF4444' : isNearLimit ? '#F59E0B' : '#10B981';
+  const barColor = isAtOrExceeded ? 'bg-rose-500' : isNearLimit ? 'bg-amber-500' : 'bg-emerald-500';
+  const textColor = isAtOrExceeded ? 'text-rose-400' : isNearLimit ? 'text-amber-400' : 'text-emerald-400';
 
   return (
-    <View
-      style={{
-        backgroundColor: '#1E293B',
-        borderRadius: 12,
-        padding: 16,
-        borderWidth: 1,
-        borderColor: '#334155',
-        marginBottom: 12
-      }}
-    >
+    <View className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 mb-3 shadow-sm dark:shadow-none">
       {/* Header: Label and Percentage */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-        <Text style={{ color: '#F8FAFC', fontSize: 14, fontWeight: '600' }}>{label}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-          <Text style={{ color: barColor, fontSize: 13, fontWeight: '700' }}>
-            {percentInt}% used
-          </Text>
-        </View>
+      <View className="flex-row justify-between items-center mb-2">
+        <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">{label}</Text>
+        <Text className={`${textColor} text-xs font-black`}>
+          {percentInt}% used
+        </Text>
       </View>
 
       {/* Progress Track */}
-      <View
-        style={{
-          height: 8,
-          backgroundColor: '#0F172A',
-          borderRadius: 4,
-          overflow: 'hidden',
-          marginBottom: 10
-        }}
-      >
+      <View className="h-2 bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden mb-2.5">
         <View
-          style={{
-            height: '100%',
-            width: `${progressWidth}%`,
-            backgroundColor: barColor,
-            borderRadius: 4
-          }}
+          style={{ width: `${progressWidth}%` }}
+          className={`h-full ${barColor} rounded-full`}
         />
       </View>
 
-      {/* Details Row: Usage vs Limit & Remaining */}
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text style={{ color: '#94A3B8', fontSize: 12 }}>
-          Used: <Text style={{ color: '#E2E8F0', fontWeight: '500' }}>{formattedUsage}</Text> / {formattedLimit}
+      {/* Details Row */}
+      <View className="flex-row justify-between items-center">
+        <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+          Used: <Text className="text-slate-800 dark:text-slate-200 font-semibold">{formattedUsage}</Text> / {formattedLimit}
         </Text>
-        <Text style={{ color: '#94A3B8', fontSize: 12 }}>
+        <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-medium">
           Remaining:{' '}
-          <Text style={{ color: isAtOrExceeded ? '#EF4444' : '#38BDF8', fontWeight: '600' }}>
+          <Text className={`font-bold ${isAtOrExceeded ? 'text-rose-500 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
             {formattedRemaining}
           </Text>
         </Text>

@@ -14,14 +14,6 @@ interface TransferReviewSheetProps {
   onCancel: () => void;
 }
 
-/**
- * Pre-submission transfer confirmation sheet.
- *
- * CRITICAL FINANCIAL SAFETY INVARIANT:
- * Zero client-side fee calculation.
- * Pre-submission review shows transfer amount and disclaims that settlement fees are
- * calculated authoritatively by the backend upon execution.
- */
 export const TransferReviewSheet: React.FC<TransferReviewSheetProps> = ({
   visible,
   beneficiary,
@@ -37,129 +29,89 @@ export const TransferReviewSheet: React.FC<TransferReviewSheetProps> = ({
 
   return (
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onCancel}>
-      <View style={{ flex: 1, backgroundColor: 'rgba(0, 0, 0, 0.75)', justifyContent: 'flex-end' }}>
-        <View
-          style={{
-            backgroundColor: '#0F172A',
-            borderTopLeftRadius: 24,
-            borderTopRightRadius: 24,
-            padding: 24,
-            maxHeight: '85%',
-            borderWidth: 1,
-            borderColor: '#1E293B'
-          }}
-        >
+      <View className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4">
+        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[85%] shadow-2xl">
           {/* Header */}
-          <View
-            style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              marginBottom: 20
-            }}
-          >
-            <Text style={{ color: '#FFFFFF', fontSize: 20, fontWeight: '700' }}>
+          <View className="flex-row justify-between items-center mb-5">
+            <Text className="text-white text-xl font-bold tracking-tight">
               Review Transfer
             </Text>
-            <TouchableOpacity onPress={onCancel}>
-              <Text style={{ color: '#94A3B8', fontSize: 18, fontWeight: '600' }}>✕</Text>
+            <TouchableOpacity
+              onPress={onCancel}
+              className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+            >
+              <Text className="text-slate-400 text-sm font-bold">✕</Text>
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Amount Banner */}
-            <View
-              style={{
-                backgroundColor: '#1E293B',
-                borderRadius: 16,
-                padding: 20,
-                alignItems: 'center',
-                marginBottom: 20,
-                borderWidth: 1,
-                borderColor: '#334155'
-              }}
-            >
-              <Text style={{ color: '#94A3B8', fontSize: 13, marginBottom: 4 }}>
+            <View className="bg-slate-950/80 rounded-2xl p-5 items-center mb-5 border border-slate-800">
+              <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-1">
                 Total Transfer Amount
               </Text>
-              <Text style={{ color: '#FFFFFF', fontSize: 32, fontWeight: '800' }}>
+              <Text className="text-white text-3xl font-black tracking-tight">
                 {formattedAmount}
               </Text>
             </View>
 
             {/* Transfer Breakdown */}
-            <View
-              style={{
-                backgroundColor: '#1E293B',
-                borderRadius: 14,
-                padding: 16,
-                marginBottom: 20,
-                borderWidth: 1,
-                borderColor: '#334155'
-              }}
-            >
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 14 }}>Recipient Name</Text>
-                <Text style={{ color: '#FFFFFF', fontSize: 14, fontWeight: '600' }}>
+            <View className="bg-slate-950/80 rounded-2xl p-4 mb-5 border border-slate-800">
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Recipient Name</Text>
+                <Text className="text-white text-xs font-bold">
                   {beneficiary.name}
                 </Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 14 }}>Recipient Type</Text>
-                <Text style={{ color: '#60A5FA', fontSize: 14, fontWeight: '600' }}>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Recipient Type</Text>
+                <Text className={`text-xs font-bold ${beneficiary.type === 'BANK' ? 'text-indigo-400' : 'text-purple-400'}`}>
                   {beneficiary.type === 'BANK' ? 'Bank Account' : 'Internal Peer'}
                 </Text>
               </View>
 
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                <Text style={{ color: '#94A3B8', fontSize: 14 }}>Account / Identifier</Text>
-                <Text style={{ color: '#CBD5E1', fontSize: 13, fontFamily: 'monospace' }}>
+              <View className="flex-row justify-between mb-2.5">
+                <Text className="text-slate-400 text-xs font-medium">Account / Identifier</Text>
+                <Text className="text-slate-300 text-xs font-mono">
                   {beneficiary.accountIdentifier}
                 </Text>
               </View>
 
               {beneficiary.bankName && (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 14 }}>Bank Name</Text>
-                  <Text style={{ color: '#CBD5E1', fontSize: 14 }}>{beneficiary.bankName}</Text>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-400 text-xs font-medium">Bank Name</Text>
+                  <Text className="text-slate-300 text-xs font-medium">{beneficiary.bankName}</Text>
                 </View>
               )}
 
               {reference ? (
-                <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <Text style={{ color: '#94A3B8', fontSize: 14 }}>Reference</Text>
-                  <Text style={{ color: '#CBD5E1', fontSize: 14 }}>{reference}</Text>
+                <View className="flex-row justify-between mb-2.5">
+                  <Text className="text-slate-400 text-xs font-medium">Reference</Text>
+                  <Text className="text-slate-300 text-xs font-medium">{reference}</Text>
                 </View>
               ) : null}
 
               {/* Informative Platform Notice */}
-              <View
-                style={{
-                  borderTopWidth: 1,
-                  borderTopColor: '#334155',
-                  paddingTop: 12,
-                  marginTop: 4
-                }}
-              >
-                <Text style={{ color: '#64748B', fontSize: 12, lineHeight: 16 }}>
+              <View className="border-t border-slate-800/80 pt-2.5 mt-1">
+                <Text className="text-slate-500 text-[11px] leading-relaxed font-medium">
                   ℹ️ Applicable platform transfer fees will be debited authoritatively upon execution by the network.
                 </Text>
               </View>
             </View>
 
             {/* Action Buttons */}
-            <View style={{ gap: 10, marginBottom: 24 }}>
+            <View className="gap-2.5 mb-6">
               <Button
                 title="Authorize with PIN"
                 onPress={onConfirm}
-                style={{ width: '100%', backgroundColor: '#10B981' }}
+                className="w-full bg-emerald-600 active:bg-emerald-700"
               />
               <Button
                 title="Cancel"
                 variant="secondary"
                 onPress={onCancel}
-                style={{ width: '100%' }}
+                className="w-full"
               />
             </View>
           </ScrollView>

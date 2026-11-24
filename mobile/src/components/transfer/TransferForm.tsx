@@ -7,7 +7,6 @@ import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { BeneficiaryCard } from '../beneficiary/BeneficiaryCard';
 import { parseMinorUnits, formatMinorUnits } from '../../utils/money';
-import { BeneficiaryDto } from '../../types/beneficiary.types';
 
 interface TransferFormProps {
   onReview: () => void;
@@ -35,7 +34,6 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
   const selectedBeneficiary = beneficiaries.find((b) => b.id === selectedBeneficiaryId) || null;
 
-  // Find available balance for selected currency
   const balanceRow = walletData?.balances?.find(
     (b) => b.currency.toUpperCase() === currency.toUpperCase()
   );
@@ -52,7 +50,6 @@ export const TransferForm: React.FC<TransferFormProps> = ({
       const parsedCents = parseMinorUnits(text);
       setAmount(text, parsedCents);
     } catch {
-      // Store raw text for editing, but 0n for cents
       setAmount(text, 0n);
     }
   };
@@ -93,7 +90,6 @@ export const TransferForm: React.FC<TransferFormProps> = ({
       return;
     }
 
-    // Ensure idempotency key is active for this transfer
     acquireIdempotencyKey();
     onReview();
   };
@@ -101,19 +97,19 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   return (
     <ScrollView showsVerticalScrollIndicator={false}>
       {/* Recipient Selector Card */}
-      <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600', marginBottom: 8 }}>
-        RECIPIENT
+      <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
+        Recipient
       </Text>
 
       {selectedBeneficiary ? (
-        <View style={{ marginBottom: 16 }}>
+        <View className="mb-4">
           <BeneficiaryCard
             beneficiary={selectedBeneficiary}
             onPress={onSelectBeneficiaryPress}
             isSelected={true}
           />
-          <TouchableOpacity onPress={onSelectBeneficiaryPress} style={{ alignSelf: 'flex-end', marginTop: -4 }}>
-            <Text style={{ color: '#3B82F6', fontSize: 13, fontWeight: '600' }}>
+          <TouchableOpacity onPress={onSelectBeneficiaryPress} className="self-end -mt-1 py-1 px-1">
+            <Text className="text-indigo-400 text-xs font-bold">
               Change Recipient
             </Text>
           </TouchableOpacity>
@@ -121,34 +117,24 @@ export const TransferForm: React.FC<TransferFormProps> = ({
       ) : (
         <TouchableOpacity
           onPress={onSelectBeneficiaryPress}
-          style={{
-            backgroundColor: '#1E293B',
-            borderWidth: 1,
-            borderColor: '#3B82F6',
-            borderStyle: 'dashed',
-            borderRadius: 14,
-            padding: 20,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: 20
-          }}
+          className="bg-slate-900 border border-indigo-500/40 border-dashed rounded-2xl p-5 items-center justify-center mb-5 active:bg-indigo-600/10"
         >
-          <Text style={{ color: '#60A5FA', fontSize: 15, fontWeight: '700' }}>
+          <Text className="text-indigo-400 text-sm font-bold">
             + Select or Add Recipient
           </Text>
-          <Text style={{ color: '#94A3B8', fontSize: 12, marginTop: 4 }}>
+          <Text className="text-slate-400 text-xs mt-1 font-medium">
             Choose a saved bank account or FinFlow peer
           </Text>
         </TouchableOpacity>
       )}
 
       {/* Amount Input with Available Balance Indicator */}
-      <View style={{ marginBottom: 16 }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 6 }}>
-          <Text style={{ color: '#94A3B8', fontSize: 13, fontWeight: '600' }}>
-            TRANSFER AMOUNT
+      <View className="mb-4">
+        <View className="flex-row justify-between mb-1.5 px-0.5">
+          <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">
+            Transfer Amount
           </Text>
-          <Text style={{ color: '#64748B', fontSize: 12 }}>
+          <Text className="text-slate-500 text-xs font-medium">
             Available: {availableFormatted}
           </Text>
         </View>
@@ -159,7 +145,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
           value={amountInput}
           onChangeText={handleAmountChange}
           keyboardType="decimal-pad"
-          style={{ fontSize: 20, fontWeight: '700' }}
+          className="text-xl font-bold"
         />
       </View>
 
@@ -174,17 +160,8 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
       {/* Validation Alert */}
       {validationError && (
-        <View
-          style={{
-            backgroundColor: '#EF444420',
-            borderWidth: 1,
-            borderColor: '#EF4444',
-            borderRadius: 10,
-            padding: 12,
-            marginBottom: 16
-          }}
-        >
-          <Text style={{ color: '#FCA5A5', fontSize: 13 }}>{validationError}</Text>
+        <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
+          <Text className="text-rose-400 text-xs font-semibold">{validationError}</Text>
         </View>
       )}
 
@@ -192,7 +169,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
       <Button
         title="Review Transfer"
         onPress={handleContinue}
-        style={{ width: '100%', marginTop: 8, marginBottom: 24 }}
+        className="w-full mt-2 mb-6"
       />
     </ScrollView>
   );

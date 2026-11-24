@@ -4,10 +4,9 @@ import {
   Text,
   FlatList,
   TextInput,
-  TouchableOpacity,
-  RefreshControl,
-  SafeAreaView
+  RefreshControl
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useBeneficiariesQuery } from '../../src/hooks/use-beneficiaries';
 import { BeneficiaryCard } from '../../src/components/beneficiary/BeneficiaryCard';
 import { AddBeneficiaryModal } from '../../src/components/beneficiary/AddBeneficiaryModal';
@@ -36,67 +35,41 @@ export default function BeneficiariesScreen() {
   }, [beneficiaries, searchQuery]);
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0F19' }}>
-      <View style={{ flex: 1, paddingHorizontal: 20, paddingTop: 16 }}>
+    <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
+      <View className="flex-1 px-5 pt-4 max-w-4xl mx-auto w-full">
         {/* Title & Add Button Bar */}
-        <View
-          style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16
-          }}
-        >
+        <View className="flex-row justify-between items-center mb-5">
           <View>
-            <Text style={{ color: '#FFFFFF', fontSize: 24, fontWeight: '800' }}>
+            <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight">
               Beneficiaries
             </Text>
-            <Text style={{ color: '#94A3B8', fontSize: 13, marginTop: 2 }}>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-1">
               Manage saved bank & peer transfer recipients
             </Text>
           </View>
           <Button
             title="+ Add"
             onPress={() => setIsAddModalVisible(true)}
-            style={{ paddingHorizontal: 16 }}
+            className="px-5 min-h-[42px] py-2"
           />
         </View>
 
         {/* Search Input */}
-        <View
-          style={{
-            backgroundColor: '#1E293B',
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: '#334155',
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            marginBottom: 16
-          }}
-        >
+        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 mb-4 flex-row items-center shadow-sm dark:shadow-none">
           <TextInput
             placeholder="Search by name, account, or currency..."
             placeholderTextColor="#64748B"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            style={{ color: '#FFFFFF', fontSize: 14 }}
+            className="flex-1 text-slate-900 dark:text-white text-sm font-medium"
             autoCapitalize="none"
           />
         </View>
 
         {/* Error Banner */}
         {error && (
-          <View
-            style={{
-              backgroundColor: '#EF444420',
-              borderWidth: 1,
-              borderColor: '#EF4444',
-              borderRadius: 10,
-              padding: 12,
-              marginBottom: 16
-            }}
-          >
-            <Text style={{ color: '#FCA5A5', fontSize: 13 }}>
+          <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
+            <Text className="text-rose-500 dark:text-rose-400 text-xs font-semibold">
               {error.message || 'Failed to load recipients'}
             </Text>
           </View>
@@ -116,37 +89,20 @@ export default function BeneficiariesScreen() {
             <RefreshControl
               refreshing={isRefetching}
               onRefresh={() => { refetch(); }}
-              tintColor="#3B82F6"
+              tintColor="#6366F1"
+              colors={['#6366F1']}
             />
           }
           ListEmptyComponent={
             !isLoading ? (
-              <View style={{ alignItems: 'center', justifyContent: 'center', paddingVertical: 48 }}>
-                <View
-                  style={{
-                    width: 64,
-                    height: 64,
-                    borderRadius: 32,
-                    backgroundColor: '#1E293B',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    marginBottom: 16
-                  }}
-                >
-                  <Text style={{ fontSize: 28 }}>👥</Text>
+              <View className="items-center justify-center py-16">
+                <View className="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center mb-4">
+                  <Text className="text-2xl">👥</Text>
                 </View>
-                <Text style={{ color: '#FFFFFF', fontSize: 18, fontWeight: '700', marginBottom: 6 }}>
+                <Text className="text-slate-900 dark:text-white text-lg font-bold mb-1.5">
                   {searchQuery ? 'No Recipients Found' : 'No Beneficiaries Yet'}
                 </Text>
-                <Text
-                  style={{
-                    color: '#94A3B8',
-                    fontSize: 14,
-                    textAlign: 'center',
-                    marginBottom: 20,
-                    maxWidth: 280
-                  }}
-                >
+                <Text className="text-slate-500 dark:text-slate-400 text-xs text-center mb-6 max-w-xs font-medium">
                   {searchQuery
                     ? `No recipients matching "${searchQuery}".`
                     : 'Add trusted bank accounts and FinFlow peers for instant money transfers.'}
@@ -160,7 +116,7 @@ export default function BeneficiariesScreen() {
               </View>
             ) : undefined
           }
-          contentContainerStyle={{ paddingBottom: 24 }}
+          contentContainerClassName="pb-6"
           showsVerticalScrollIndicator={false}
         />
 
