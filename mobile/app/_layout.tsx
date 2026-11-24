@@ -29,6 +29,7 @@ try {
 export default function RootLayout() {
   const { colorScheme, setColorScheme } = useColorScheme();
   const theme = usePreferencesStore((state) => state.theme);
+  const isPreferencesHydrated = usePreferencesStore((state) => state.isHydrated);
   const initializeAuth = useAuthStore((state) => state.initializeAuth);
   const isAuthLoading = useAuthStore((state) => state.isLoading) && useAuthStore.getState().isLoading;
   const { isInitialized, fatalBlock, fatalReason, pendingRecord } = useRecoveryInit();
@@ -38,12 +39,12 @@ export default function RootLayout() {
     initializeAuth();
   }, [initializeAuth]);
 
-  // Sync theme with NativeWind only when store preference changes
+  // Sync theme with NativeWind once preferences are hydrated
   useEffect(() => {
-    if (theme && (theme === 'light' || theme === 'dark')) {
+    if (isPreferencesHydrated && theme && (theme === 'light' || theme === 'dark')) {
       setColorScheme(theme);
     }
-  }, [theme, setColorScheme]);
+  }, [theme, isPreferencesHydrated, setColorScheme]);
 
   const activeScheme = colorScheme || theme || 'dark';
   const statusBarStyle = activeScheme === 'dark' ? 'light' : 'dark';
@@ -84,7 +85,7 @@ export default function RootLayout() {
   }
 
   // 2. Startup Gate: Do NOT mount <Slot /> or actionable routes while initializing
-  if (!isInitialized || isAuthLoading) {
+  if (!isInitialized || isAuthLoading || !isPreferencesHydrated) {
     return (
       <SafeAreaProvider>
         <StatusBar style={statusBarStyle} />
