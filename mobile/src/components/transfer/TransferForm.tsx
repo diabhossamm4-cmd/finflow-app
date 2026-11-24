@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { useTransferStore } from '../../stores/transfer-store';
 import { useBeneficiariesQuery } from '../../hooks/use-beneficiaries';
 import { useWalletQuery } from '../../hooks/use-wallet';
@@ -54,6 +55,14 @@ export const TransferForm: React.FC<TransferFormProps> = ({
     }
   };
 
+  const handleUseMax = () => {
+    if (balanceRow) {
+      const maxFormatted = formatMinorUnits(availableBalanceCents).replace(/[^0-9.]/g, '');
+      setAmount(maxFormatted, availableBalanceCents);
+      setValidationError(null);
+    }
+  };
+
   const handleContinue = () => {
     setValidationError(null);
 
@@ -95,48 +104,62 @@ export const TransferForm: React.FC<TransferFormProps> = ({
   };
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false}>
+    <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
       {/* Recipient Selector Card */}
-      <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
-        Recipient
-      </Text>
+      <View className="mb-5">
+        <View className="flex-row justify-between items-center mb-2 px-1">
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
+            Transfer Recipient
+          </Text>
+          {selectedBeneficiary && (
+            <TouchableOpacity onPress={onSelectBeneficiaryPress} className="py-0.5 px-1 active:opacity-60">
+              <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">
+                Change Recipient →
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
 
-      {selectedBeneficiary ? (
-        <View className="mb-4">
+        {selectedBeneficiary ? (
           <BeneficiaryCard
             beneficiary={selectedBeneficiary}
             onPress={onSelectBeneficiaryPress}
             isSelected={true}
           />
-          <TouchableOpacity onPress={onSelectBeneficiaryPress} className="self-end -mt-1 py-1 px-1">
-            <Text className="text-indigo-400 text-xs font-bold">
-              Change Recipient
+        ) : (
+          <TouchableOpacity
+            onPress={onSelectBeneficiaryPress}
+            accessibilityRole="button"
+            accessibilityLabel="Select or add recipient"
+            className="bg-white dark:bg-slate-900 border-2 border-dashed border-indigo-500/30 dark:border-indigo-500/40 rounded-2xl p-6 items-center justify-center active:bg-indigo-50/50 dark:active:bg-indigo-600/10 shadow-sm dark:shadow-none"
+          >
+            <View className="w-12 h-12 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 items-center justify-center mb-2.5">
+              <Ionicons name="person-add" size={20} color="#6366F1" />
+            </View>
+            <Text className="text-indigo-600 dark:text-indigo-400 text-sm font-extrabold tracking-tight">
+              Select or Add Recipient
+            </Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-1 font-medium text-center">
+              Choose a saved bank account or FinFlow peer
             </Text>
           </TouchableOpacity>
-        </View>
-      ) : (
-        <TouchableOpacity
-          onPress={onSelectBeneficiaryPress}
-          className="bg-slate-900 border border-indigo-500/40 border-dashed rounded-2xl p-5 items-center justify-center mb-5 active:bg-indigo-600/10"
-        >
-          <Text className="text-indigo-400 text-sm font-bold">
-            + Select or Add Recipient
-          </Text>
-          <Text className="text-slate-400 text-xs mt-1 font-medium">
-            Choose a saved bank account or FinFlow peer
-          </Text>
-        </TouchableOpacity>
-      )}
+        )}
+      </View>
 
       {/* Amount Input with Available Balance Indicator */}
-      <View className="mb-4">
-        <View className="flex-row justify-between mb-1.5 px-0.5">
-          <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider">
-            Transfer Amount
+      <View className="mb-5">
+        <View className="flex-row justify-between items-center mb-1.5 px-1">
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
+            Transfer Amount ({currency})
           </Text>
-          <Text className="text-slate-500 text-xs font-medium">
-            Available: {availableFormatted}
-          </Text>
+          <TouchableOpacity
+            onPress={handleUseMax}
+            className="flex-row items-center py-0.5 px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-500/20 active:opacity-60"
+          >
+            <Text className="text-indigo-600 dark:text-indigo-400 text-[11px] font-bold">
+              Max: {availableFormatted}
+            </Text>
+          </TouchableOpacity>
         </View>
 
         <Input
@@ -145,14 +168,14 @@ export const TransferForm: React.FC<TransferFormProps> = ({
           value={amountInput}
           onChangeText={handleAmountChange}
           keyboardType="decimal-pad"
-          className="text-xl font-bold"
+          className="text-2xl font-black text-slate-900 dark:text-white"
         />
       </View>
 
       {/* Reference Memo Input */}
       <Input
-        label="Reference / Memo (Optional)"
-        placeholder="e.g. Project invoice or gift"
+        label="Reference / Payment Memo (Optional)"
+        placeholder="e.g. Invoice #2049 or Freelance Work"
         value={reference}
         onChangeText={setReference}
         maxLength={100}
@@ -160,16 +183,19 @@ export const TransferForm: React.FC<TransferFormProps> = ({
 
       {/* Validation Alert */}
       {validationError && (
-        <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
-          <Text className="text-rose-400 text-xs font-semibold">{validationError}</Text>
+        <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-5 flex-row items-center">
+          <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+          <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold flex-1">
+            {validationError}
+          </Text>
         </View>
       )}
 
       {/* Submit / Review Button */}
       <Button
-        title="Review Transfer"
+        title="Review Transfer Details"
         onPress={handleContinue}
-        className="w-full mt-2 mb-6"
+        className="w-full mt-2 mb-8 shadow-md shadow-indigo-600/30"
       />
     </ScrollView>
   );

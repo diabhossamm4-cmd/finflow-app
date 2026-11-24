@@ -8,6 +8,7 @@ import {
   KeyboardAvoidingView,
   Platform
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../common/Button';
 import { Input } from '../common/Input';
 import { CurrencyCode } from '../../types/money.types';
@@ -92,57 +93,81 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4"
       >
-        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
+        <View className="w-full sm:max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-[32px] sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
+          {/* Sheet Handle */}
+          <View className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full self-center mb-5 sm:hidden" />
+
           {/* Header */}
           <View className="flex-row justify-between items-center mb-5">
-            <Text className="text-white text-xl font-bold tracking-tight">
-              Add New Beneficiary
-            </Text>
+            <View>
+              <Text className="text-slate-900 dark:text-white text-xl font-black tracking-tight">
+                Add Beneficiary
+              </Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+                Save a trusted recipient for instant transfers
+              </Text>
+            </View>
             <TouchableOpacity
               onPress={handleClose}
               accessibilityRole="button"
-              className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+              className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:opacity-60"
             >
-              <Text className="text-slate-400 text-sm font-bold">✕</Text>
+              <Ionicons name="close" size={18} color="#64748B" />
             </TouchableOpacity>
           </View>
 
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Recipient Type Segmented Control */}
-            <View className="flex-row bg-slate-950 border border-slate-800 rounded-2xl p-1 mb-5">
+            <View className="flex-row bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 mb-5">
               <TouchableOpacity
                 onPress={() => setType('BANK')}
-                className={`flex-1 py-2.5 items-center rounded-xl ${
-                  type === 'BANK' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+                className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
+                  type === 'BANK' ? 'bg-indigo-600 shadow-sm' : 'bg-transparent'
                 }`}
               >
-                <Text
-                  className={`text-xs font-bold ${
-                    type === 'BANK' ? 'text-white' : 'text-slate-400'
-                  }`}
-                >
-                  Bank Account
-                </Text>
+                <View className="flex-row items-center">
+                  <Ionicons
+                    name="business"
+                    size={14}
+                    color={type === 'BANK' ? '#FFFFFF' : '#64748B'}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text
+                    className={`text-xs font-bold ${
+                      type === 'BANK' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    Bank Account
+                  </Text>
+                </View>
               </TouchableOpacity>
 
               <TouchableOpacity
                 onPress={() => setType('INTERNAL')}
-                className={`flex-1 py-2.5 items-center rounded-xl ${
-                  type === 'INTERNAL' ? 'bg-purple-600 shadow-md shadow-purple-600/30' : 'bg-transparent'
+                className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
+                  type === 'INTERNAL' ? 'bg-purple-600 shadow-sm' : 'bg-transparent'
                 }`}
               >
-                <Text
-                  className={`text-xs font-bold ${
-                    type === 'INTERNAL' ? 'text-white' : 'text-slate-400'
-                  }`}
-                >
-                  FinFlow Peer
-                </Text>
+                <View className="flex-row items-center">
+                  <Ionicons
+                    name="people"
+                    size={14}
+                    color={type === 'INTERNAL' ? '#FFFFFF' : '#64748B'}
+                    style={{ marginRight: 6 }}
+                  />
+                  <Text
+                    className={`text-xs font-bold ${
+                      type === 'INTERNAL' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+                    }`}
+                  >
+                    FinFlow Peer
+                  </Text>
+                </View>
               </TouchableOpacity>
             </View>
 
             {/* Currency Selector */}
-            <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-2 ml-0.5">
               Recipient Currency
             </Text>
             <View className="flex-row gap-2 mb-4">
@@ -152,15 +177,15 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
                   <TouchableOpacity
                     key={curr}
                     onPress={() => setCurrency(curr)}
-                    className={`flex-1 py-2.5 items-center rounded-xl border ${
+                    className={`flex-1 py-2.5 items-center rounded-xl border transition-all ${
                       isSelected
-                        ? 'bg-indigo-600/20 border-indigo-500'
-                        : 'bg-slate-950 border-slate-800 active:bg-slate-800'
+                        ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                     }`}
                   >
                     <Text
                       className={`text-xs font-bold ${
-                        isSelected ? 'text-indigo-400' : 'text-slate-400'
+                        isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-400'
                       }`}
                     >
                       {curr}
@@ -172,7 +197,7 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
 
             {/* Recipient Full Name */}
             <Input
-              label="Recipient Full Name"
+              label="Recipient Legal Name"
               placeholder="e.g. Jane Doe"
               value={name}
               onChangeText={setName}
@@ -180,7 +205,7 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
 
             {/* Account Identifier */}
             <Input
-              label={type === 'BANK' ? 'IBAN / Account Number' : 'Peer Email or UUID'}
+              label={type === 'BANK' ? 'IBAN / Bank Account Number' : 'Peer Email or User ID'}
               placeholder={type === 'BANK' ? 'e.g. US880001000200030004' : 'e.g. peer@finflow.local'}
               value={accountIdentifier}
               onChangeText={setAccountIdentifier}
@@ -212,8 +237,9 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
 
             {/* Error Message */}
             {formError && (
-              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
-                <Text className="text-rose-400 text-xs font-semibold">{formError}</Text>
+              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4 flex-row items-center">
+                <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+                <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold flex-1">{formError}</Text>
               </View>
             )}
 
@@ -223,7 +249,7 @@ export const AddBeneficiaryModal: React.FC<AddBeneficiaryModalProps> = ({
                 title="Save Beneficiary"
                 onPress={handleSave}
                 isLoading={createMutation.isPending}
-                className="w-full"
+                className="w-full shadow-md shadow-indigo-600/30"
               />
               <Button
                 title="Cancel"

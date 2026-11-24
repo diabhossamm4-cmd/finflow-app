@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { Platform } from 'react-native';
+import { Platform, View } from 'react-native';
 import { Tabs, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useColorScheme } from 'nativewind';
@@ -28,18 +28,24 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: isDark ? '#0B0F19' : '#FFFFFF',
-          borderTopColor: isDark ? '#1F2937' : '#E2E8F0',
+          backgroundColor: isDark ? '#080C14' : '#FFFFFF',
+          borderTopColor: isDark ? '#1E293B' : '#E2E8F0',
           borderTopWidth: 1,
-          height: Platform.OS === 'ios' ? 88 : 64,
+          height: Platform.OS === 'ios' ? 88 : 68,
           paddingBottom: Platform.OS === 'ios' ? 28 : 10,
-          paddingTop: 8
+          paddingTop: 8,
+          elevation: 10,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: isDark ? 0.3 : 0.05,
+          shadowRadius: 8
         },
-        tabBarActiveTintColor: '#6366F1', // Indigo accent
+        tabBarActiveTintColor: '#6366F1', // Electric Indigo
         tabBarInactiveTintColor: isDark ? '#64748B' : '#94A3B8',
         tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600'
+          fontSize: 10.5,
+          fontWeight: '700',
+          marginTop: 2
         }
       }}
     >
@@ -72,7 +78,7 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="beneficiaries"
         options={{
-          title: 'Beneficiaries',
+          title: 'Recipients',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons
               name={focused ? 'people' : 'people-outline'}

@@ -8,6 +8,7 @@ import {
   Platform
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
 import { useWalletQuery } from '../../src/hooks/use-wallet';
@@ -27,7 +28,12 @@ import { useKycStatusQuery } from '../../src/hooks/use-kyc';
 import { useRouter } from 'expo-router';
 import { CurrencyCode } from '../../src/types/money.types';
 
-const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'EGP'];
+const SUPPORTED_CURRENCIES: { code: string; symbol: string; name: string }[] = [
+  { code: 'USD', symbol: '$', name: 'US Dollar' },
+  { code: 'EUR', symbol: '€', name: 'Euro' },
+  { code: 'GBP', symbol: '£', name: 'Pound' },
+  { code: 'EGP', symbol: 'E£', name: 'Egyptian Pound' }
+];
 
 export default function ExchangeScreen() {
   const router = useRouter();
@@ -165,79 +171,79 @@ export default function ExchangeScreen() {
         className="flex-1"
       >
         <ScrollView
-          contentContainerClassName="p-5 pb-12 max-w-4xl mx-auto w-full"
+          contentContainerClassName="p-4 sm:px-6 md:px-8 pb-14 max-w-4xl mx-auto w-full"
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
-          <View className="mb-6 px-1">
+          <View className="mb-5 px-1">
             <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight">
               Currency Exchange
             </Text>
-            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-1">
-              Instant conversion with double-entry ledger guarantee
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
+              Real-time multi-currency conversion with guaranteed rate lock
             </Text>
           </View>
 
           {successResult ? (
             /* Success View */
-            <View className="bg-white dark:bg-slate-900/90 rounded-3xl p-6 items-center border border-emerald-500/30 shadow-sm dark:shadow-xl">
-              <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center mb-4">
-                <Text className="text-emerald-500 dark:text-emerald-400 text-3xl font-black">✓</Text>
+            <View className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 items-center border border-emerald-500/30 shadow-sm dark:shadow-xl">
+              <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center mb-4 shadow-sm">
+                <Ionicons name="checkmark-circle" size={38} color="#10B981" />
               </View>
-              <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mb-2">
+              <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mb-1 text-center">
                 Conversion Completed!
               </Text>
               <Text className="text-slate-500 dark:text-slate-400 text-xs text-center mb-6 max-w-xs font-medium">
-                Your balances have been updated automatically across both currencies.
+                Your balances have been credited and updated atomically across both currencies.
               </Text>
 
               {/* Conversion Details */}
-              <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 w-full mb-6 border border-slate-200 dark:border-slate-800">
-                <View className="flex-row justify-between mb-2.5">
+              <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4.5 w-full mb-6 border border-slate-200 dark:border-slate-800">
+                <View className="flex-row justify-between mb-3">
                   <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">You Exchanged</Text>
                   <Text className="text-slate-900 dark:text-white text-xs font-bold">
                     {formatMinorUnits(successResult.debitedCents, successResult.fromCurrency)}
                   </Text>
                 </View>
-                <View className="flex-row justify-between mb-2.5">
+                <View className="flex-row justify-between mb-3">
                   <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">You Received</Text>
                   <Text className="text-emerald-600 dark:text-emerald-400 text-sm font-extrabold">
                     {formatMinorUnits(successResult.creditedCents, successResult.toCurrency)}
                   </Text>
                 </View>
-                <View className="flex-row justify-between mb-2.5">
+                <View className="flex-row justify-between mb-3">
                   <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Platform Fee</Text>
-                  <Text className="text-slate-400 dark:text-slate-500 text-xs font-semibold">
+                  <Text className="text-slate-500 text-xs font-semibold">
                     {formatMinorUnits(successResult.feeCents, successResult.fromCurrency)}
                   </Text>
                 </View>
-                <View className="flex-row justify-between mb-2.5">
-                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Effective Rate</Text>
-                  <Text className="text-slate-700 dark:text-slate-300 text-xs font-bold">
+                <View className="flex-row justify-between mb-3">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Guaranteed Rate</Text>
+                  <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">
                     1 {successResult.fromCurrency} = {successResult.rate} {successResult.toCurrency}
                   </Text>
                 </View>
-                <View className="flex-row justify-between pt-2 border-t border-slate-200 dark:border-slate-800/80">
-                  <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Reference</Text>
-                  <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-mono">
+                <View className="flex-row justify-between pt-2.5 border-t border-slate-200 dark:border-slate-800">
+                  <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Reference ID</Text>
+                  <Text className="text-slate-500 text-[11px] font-mono">
                     {successResult.exchangeId.slice(0, 16)}...
                   </Text>
                 </View>
               </View>
 
               <Button
-                title="Make Another Exchange"
+                title="Make Another Conversion"
                 onPress={handleReset}
                 className="w-full"
               />
             </View>
           ) : (
-            /* Exchange Input & Quote Form */
+            /* Exchange Converter Widget */
             <View>
-              {/* Source Currency Selector & Available Balance */}
-              <View className="mb-4">
-                <View className="flex-row justify-between mb-2 px-1">
-                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider">
+              {/* You Send Container */}
+              <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-2 shadow-sm">
+                <View className="flex-row justify-between items-center mb-3">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
                     You Send
                   </Text>
                   <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">
@@ -246,55 +252,39 @@ export default function ExchangeScreen() {
                 </View>
 
                 {/* Source Currency Tabs */}
-                <View className="flex-row gap-2 mb-3">
+                <View className="flex-row gap-2 mb-4">
                   {SUPPORTED_CURRENCIES.map((curr) => {
-                    const isSelected = fromCurrency === curr;
+                    const isSelected = fromCurrency === curr.code;
                     return (
                       <TouchableOpacity
-                        key={curr}
+                        key={curr.code}
                         accessibilityRole="button"
-                        accessibilityLabel={`Send currency ${curr}`}
+                        accessibilityLabel={`Send currency ${curr.code}`}
                         onPress={() => {
-                          setFromCurrency(curr);
-                          if (toCurrency === curr) {
-                            const alt = SUPPORTED_CURRENCIES.find((c) => c !== curr) || 'EUR';
+                          setFromCurrency(curr.code);
+                          if (toCurrency === curr.code) {
+                            const alt = SUPPORTED_CURRENCIES.find((c) => c.code !== curr.code)?.code || 'EUR';
                             setToCurrency(alt);
                           }
                           setActiveQuote(null);
                         }}
-                        className={`flex-1 py-2.5 rounded-xl border items-center ${
+                        className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
                           isSelected
-                            ? 'bg-indigo-600 border-indigo-500'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                            ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                            : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                         }`}
                       >
-                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-600 dark:text-slate-400'}`}>
-                          {curr}
+                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-400'}`}>
+                          {curr.code}
                         </Text>
                       </TouchableOpacity>
                     );
                   })}
                 </View>
 
-                {/* Informational KYC Daily Limit Indicator */}
-                {kycLimits && (
-                  <View className="bg-white dark:bg-slate-900/90 rounded-xl px-3.5 py-2.5 mb-3 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
-                    <Text className="text-slate-500 dark:text-slate-400 text-xs">
-                      Daily Limit: <Text className="text-slate-800 dark:text-slate-200 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
-                    </Text>
-                    <TouchableOpacity
-                      accessibilityRole="button"
-                      accessibilityLabel="View full KYC limits"
-                      onPress={() => router.push('/(tabs)/profile')}
-                    >
-                      <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">View Limits →</Text>
-                    </TouchableOpacity>
-                  </View>
-                )}
-
                 {/* Amount Input */}
                 <Input
-                  label={`Amount to Exchange (${fromCurrency})`}
+                  label={`Amount to Convert (${fromCurrency})`}
                   placeholder="0.00"
                   keyboardType="decimal-pad"
                   value={amountInput}
@@ -306,52 +296,53 @@ export default function ExchangeScreen() {
                     setActiveQuote(null);
                   }}
                   error={validationError || undefined}
+                  className="text-2xl font-black text-slate-900 dark:text-white"
                 />
               </View>
 
-              {/* Swap Button */}
-              <View className="items-center my-1">
+              {/* Central Floating Swap Button */}
+              <View className="items-center -my-3 z-10">
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="Swap currencies"
                   onPress={handleSwap}
-                  className="bg-white dark:bg-slate-900 border border-indigo-500/30 dark:border-indigo-500/40 py-2 px-4 rounded-full active:bg-indigo-50 dark:active:bg-indigo-600/10 flex-row items-center shadow-sm dark:shadow-none"
+                  className="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-indigo-500/40 items-center justify-center shadow-md active:scale-90 transition-all"
                 >
-                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold tracking-wide">
-                    ⇅ Swap Currencies
-                  </Text>
+                  <Ionicons name="swap-vertical" size={20} color="#6366F1" />
                 </TouchableOpacity>
               </View>
 
-              {/* Destination Currency Selector */}
-              <View className="mt-3 mb-6">
-                <Text className="text-slate-500 dark:text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 px-1">
+              {/* You Receive Container */}
+              <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-6 shadow-sm">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-3">
                   You Receive
                 </Text>
+
+                {/* Destination Currency Selector */}
                 <View className="flex-row gap-2">
                   {SUPPORTED_CURRENCIES.map((curr) => {
-                    const isSelected = toCurrency === curr;
-                    const isDisabled = fromCurrency === curr;
+                    const isSelected = toCurrency === curr.code;
+                    const isDisabled = fromCurrency === curr.code;
                     return (
                       <TouchableOpacity
-                        key={curr}
+                        key={curr.code}
                         accessibilityRole="button"
-                        accessibilityLabel={`Receive currency ${curr}`}
+                        accessibilityLabel={`Receive currency ${curr.code}`}
                         disabled={isDisabled}
                         onPress={() => {
-                          setToCurrency(curr);
+                          setToCurrency(curr.code);
                           setActiveQuote(null);
                         }}
-                        className={`flex-1 py-2.5 rounded-xl border items-center ${
+                        className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
                           isSelected
-                            ? 'bg-emerald-600 border-emerald-500'
+                            ? 'bg-emerald-600 border-emerald-600 shadow-sm'
                             : isDisabled
                             ? 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-900 opacity-40'
-                            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                            : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                         }`}
                       >
-                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-600 dark:text-slate-400'}`}>
-                          {curr}
+                        <Text className={`text-xs font-bold ${isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-400'}`}>
+                          {curr.code}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -359,40 +350,71 @@ export default function ExchangeScreen() {
                 </View>
               </View>
 
+              {/* Informational KYC Daily Limit Indicator */}
+              {kycLimits && (
+                <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-5 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+                  <View className="flex-row items-center flex-1 mr-2">
+                    <Ionicons name="speedometer-outline" size={16} color="#6366F1" style={{ marginRight: 8 }} />
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+                      Daily Limit: <Text className="text-slate-900 dark:text-slate-100 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text>
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel="View full KYC limits"
+                    onPress={() => router.push('/(tabs)/profile')}
+                  >
+                    <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">Limits →</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+
               {/* Authoritative Quote Card */}
               {activeQuote && (
                 <View
                   accessibilityRole="summary"
                   accessibilityLabel="Authoritative Exchange Quote"
-                  className={`bg-white dark:bg-slate-900/90 rounded-3xl p-5 mb-6 border shadow-sm dark:shadow-xl ${
+                  className={`bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 mb-6 border shadow-sm ${
                     expiryStatus?.isExpired
-                      ? 'border-rose-500/80 bg-rose-50 dark:bg-rose-500/5'
+                      ? 'border-rose-500/80 bg-rose-50/50 dark:bg-rose-500/5'
                       : expiryStatus?.isExpiringSoon
-                      ? 'border-amber-500/80 bg-amber-50 dark:bg-amber-500/5'
-                      : 'border-indigo-500/30 dark:border-indigo-500/50'
+                      ? 'border-amber-500/80 bg-amber-50/50 dark:bg-amber-500/5'
+                      : 'border-indigo-500/40 dark:border-indigo-500/50'
                   }`}
                 >
                   {/* Countdown Header */}
                   <View className="flex-row justify-between items-center mb-4">
-                    <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
+                    <Text className="text-slate-900 dark:text-white text-base font-extrabold tracking-tight">
                       Authoritative Quote
                     </Text>
 
                     <View
-                      className={`px-3 py-1 rounded-full border ${
+                      className={`flex-row items-center px-3 py-1 rounded-full border ${
                         expiryStatus?.isExpired
-                          ? 'bg-rose-500/20 border-rose-500/40'
+                          ? 'bg-rose-500/10 border-rose-500/30'
                           : expiryStatus?.isExpiringSoon
-                          ? 'bg-amber-500/20 border-amber-500/40'
-                          : 'bg-emerald-500/20 border-emerald-500/40'
+                          ? 'bg-amber-500/10 border-amber-500/30'
+                          : 'bg-emerald-500/10 border-emerald-500/30'
                       }`}
                     >
-                      <Text
-                        className={`text-xs font-extrabold uppercase ${
+                      <Ionicons
+                        name="timer-outline"
+                        size={12}
+                        color={
                           expiryStatus?.isExpired
-                            ? 'text-rose-500 dark:text-rose-400'
+                            ? '#F43F5E'
                             : expiryStatus?.isExpiringSoon
-                            ? 'text-amber-500 dark:text-amber-400'
+                            ? '#F59E0B'
+                            : '#10B981'
+                        }
+                        style={{ marginRight: 4 }}
+                      />
+                      <Text
+                        className={`text-xs font-black uppercase ${
+                          expiryStatus?.isExpired
+                            ? 'text-rose-600 dark:text-rose-400'
+                            : expiryStatus?.isExpiringSoon
+                            ? 'text-amber-600 dark:text-amber-400'
                             : 'text-emerald-600 dark:text-emerald-400'
                         }`}
                       >
@@ -404,21 +426,21 @@ export default function ExchangeScreen() {
                   </View>
 
                   {/* Financial Values */}
-                  <View className="flex-row justify-between mb-2">
+                  <View className="flex-row justify-between mb-2.5">
                     <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Source Amount</Text>
                     <Text className="text-slate-900 dark:text-white text-xs font-bold">
                       {formatMinorUnits(activeQuote.sourceAmountCents, activeQuote.fromCurrency)}
                     </Text>
                   </View>
 
-                  <View className="flex-row justify-between mb-2">
-                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Guaranteed Rate</Text>
-                    <Text className="text-slate-800 dark:text-slate-200 text-xs font-semibold">
+                  <View className="flex-row justify-between mb-2.5">
+                    <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Guaranteed FX Rate</Text>
+                    <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">
                       1 {activeQuote.fromCurrency} = {activeQuote.rate} {activeQuote.toCurrency}
                     </Text>
                   </View>
 
-                  <View className="flex-row justify-between mb-2">
+                  <View className="flex-row justify-between mb-2.5">
                     <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Platform Fee (0.5%)</Text>
                     <Text className="text-slate-400 dark:text-slate-500 text-xs font-medium">
                       {formatMinorUnits(activeQuote.feeCents, activeQuote.fromCurrency)}
@@ -428,8 +450,8 @@ export default function ExchangeScreen() {
                   <View className="h-[1px] bg-slate-200 dark:bg-slate-800 my-3" />
 
                   <View className="flex-row justify-between items-center">
-                    <Text className="text-slate-900 dark:text-white text-sm font-bold">You Receive</Text>
-                    <Text className="text-emerald-600 dark:text-emerald-400 text-xl font-black">
+                    <Text className="text-slate-900 dark:text-white text-sm font-extrabold">You Receive</Text>
+                    <Text className="text-emerald-600 dark:text-emerald-400 text-2xl font-black">
                       {formatMinorUnits(activeQuote.targetAmountCents, activeQuote.toCurrency)}
                     </Text>
                   </View>
@@ -442,10 +464,10 @@ export default function ExchangeScreen() {
                   accessibilityLiveRegion="assertive"
                   className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-4 mb-5"
                 >
-                  <Text className="text-rose-400 text-sm font-bold mb-1">
+                  <Text className="text-rose-500 dark:text-rose-400 text-sm font-bold mb-1">
                     KYC Transaction Limit Exceeded
                   </Text>
-                  <Text className="text-rose-300 text-xs leading-relaxed font-medium">
+                  <Text className="text-rose-600 dark:text-rose-300 text-xs leading-relaxed font-medium">
                     {kycErrorDetails}
                   </Text>
                 </View>
@@ -457,7 +479,7 @@ export default function ExchangeScreen() {
                   accessibilityLiveRegion="assertive"
                   className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-5"
                 >
-                  <Text className="text-rose-400 text-xs font-bold">
+                  <Text className="text-rose-500 dark:text-rose-400 text-xs font-bold">
                     {apiError}
                   </Text>
                   <Text className="text-slate-400 text-[11px] mt-1 font-medium">
@@ -469,10 +491,10 @@ export default function ExchangeScreen() {
               {/* Primary Action Button */}
               {!activeQuote ? (
                 <Button
-                  title="Get FX Quote"
+                  title="Get Guaranteed Quote"
                   isLoading={quoteMutation.isPending}
                   onPress={handleGetQuote}
-                  className="w-full mb-3"
+                  className="w-full mb-4 shadow-md shadow-indigo-600/30"
                 />
               ) : expiryStatus?.isExpired ? (
                 <Button
@@ -480,16 +502,16 @@ export default function ExchangeScreen() {
                   variant="outline"
                   isLoading={quoteMutation.isPending}
                   onPress={handleGetQuote}
-                  className="w-full mb-3"
+                  className="w-full mb-4"
                 />
               ) : (
-                <View className="gap-3">
+                <View className="gap-3 mb-4">
                   <Button
                     title="Confirm & Convert"
                     variant="primary"
                     isLoading={exchangeMutation.isPending}
                     onPress={handleExecuteExchange}
-                    className="w-full bg-emerald-600 active:bg-emerald-700"
+                    className="w-full bg-emerald-600 active:bg-emerald-700 shadow-md shadow-emerald-600/30"
                   />
                   <Button
                     title="Cancel"

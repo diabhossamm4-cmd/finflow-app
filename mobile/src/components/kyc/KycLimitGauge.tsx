@@ -40,20 +40,23 @@ export function KycLimitGauge({
   const isAtOrExceeded = percentInt >= 100;
 
   const barColor = isAtOrExceeded ? 'bg-rose-500' : isNearLimit ? 'bg-amber-500' : 'bg-emerald-500';
-  const textColor = isAtOrExceeded ? 'text-rose-400' : isNearLimit ? 'text-amber-400' : 'text-emerald-400';
+  const textColor = isAtOrExceeded ? 'text-rose-600 dark:text-rose-400' : isNearLimit ? 'text-amber-600 dark:text-amber-400' : 'text-emerald-600 dark:text-emerald-400';
+  const badgeBg = isAtOrExceeded ? 'bg-rose-500/10 border-rose-500/25' : isNearLimit ? 'bg-amber-500/10 border-amber-500/25' : 'bg-emerald-500/10 border-emerald-500/25';
 
   return (
-    <View className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 mb-3 shadow-sm dark:shadow-none">
-      {/* Header: Label and Percentage */}
-      <View className="flex-row justify-between items-center mb-2">
+    <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4.5 mb-3.5 shadow-sm dark:shadow-none">
+      {/* Header: Label and Percentage Pill */}
+      <View className="flex-row justify-between items-center mb-2.5">
         <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">{label}</Text>
-        <Text className={`${textColor} text-xs font-black`}>
-          {percentInt}% used
-        </Text>
+        <View className={`px-2 py-0.5 rounded-full border ${badgeBg}`}>
+          <Text className={`${textColor} text-[10px] font-black uppercase tracking-wider`}>
+            {percentInt}% used
+          </Text>
+        </View>
       </View>
 
       {/* Progress Track */}
-      <View className="h-2 bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden mb-2.5">
+      <View className="h-2.5 bg-slate-100 dark:bg-slate-950 rounded-full overflow-hidden mb-3">
         <View
           style={{ width: `${progressWidth}%` }}
           className={`h-full ${barColor} rounded-full`}
@@ -61,13 +64,13 @@ export function KycLimitGauge({
       </View>
 
       {/* Details Row */}
-      <View className="flex-row justify-between items-center">
-        <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-medium">
-          Used: <Text className="text-slate-800 dark:text-slate-200 font-semibold">{formattedUsage}</Text> / {formattedLimit}
+      <View className="flex-row justify-between items-center pt-1 border-t border-slate-100 dark:border-slate-800/80">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+          Used: <Text className="text-slate-800 dark:text-slate-200 font-bold">{formattedUsage}</Text> / {formattedLimit}
         </Text>
-        <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-medium">
+        <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
           Remaining:{' '}
-          <Text className={`font-bold ${isAtOrExceeded ? 'text-rose-500 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
+          <Text className={`font-black ${isAtOrExceeded ? 'text-rose-600 dark:text-rose-400' : 'text-indigo-600 dark:text-indigo-400'}`}>
             {formattedRemaining}
           </Text>
         </Text>

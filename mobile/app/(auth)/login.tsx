@@ -8,6 +8,7 @@ import {
   TouchableOpacity
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
 import { useAuthStore } from '../../src/stores/auth-store';
@@ -84,17 +85,21 @@ export default function LoginScreen() {
         keyboardShouldPersistTaps="handled"
       >
         {/* Responsive Card Container */}
-        <View className="w-full max-w-md bg-slate-900/80 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+        <View className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+          {/* Subtle Ambient Glow */}
+          <View className="absolute -right-16 -top-16 w-44 h-44 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+          <View className="absolute -left-16 -bottom-16 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
           {/* Brand Header */}
           <View className="mb-8 items-center">
-            <View className="w-14 h-14 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 items-center justify-center mb-3">
+            <View className="w-16 h-16 rounded-3xl bg-indigo-600/15 border border-indigo-500/30 items-center justify-center mb-3 shadow-lg shadow-indigo-600/20">
               <Text className="text-2xl font-black text-indigo-400 tracking-tighter">FF</Text>
             </View>
-            <Text className="text-3xl font-extrabold text-white tracking-tight">
+            <Text className="text-3xl font-black text-white tracking-tight">
               FinFlow
             </Text>
-            <Text className="text-sm text-slate-400 mt-1.5 text-center font-medium">
-              Sign in to your institutional-grade wallet
+            <Text className="text-xs text-slate-400 mt-1 font-semibold uppercase tracking-wider text-center">
+              Institutional Multi-Currency Wallet
             </Text>
           </View>
 
@@ -102,9 +107,10 @@ export default function LoginScreen() {
           {serverError ? (
             <View
               accessibilityLiveRegion="assertive"
-              className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 mb-5"
+              className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-5 flex-row items-center"
             >
-              <Text className="text-xs font-semibold text-rose-300 text-center">
+              <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+              <Text className="text-xs font-bold text-rose-300 flex-1">
                 {serverError}
               </Text>
             </View>
@@ -116,6 +122,7 @@ export default function LoginScreen() {
             placeholder="name@example.com"
             keyboardType="email-address"
             autoComplete="email"
+            leftIcon="mail-outline"
             value={email}
             onChangeText={(text) => {
               setEmail(text);
@@ -129,6 +136,7 @@ export default function LoginScreen() {
             placeholder="Enter your password"
             isPassword
             autoComplete="password"
+            leftIcon="lock-closed-outline"
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -142,7 +150,7 @@ export default function LoginScreen() {
             title="Sign In"
             onPress={handleLogin}
             isLoading={isSubmitting}
-            className="mt-2 w-full"
+            className="mt-3 w-full shadow-lg shadow-indigo-600/30"
           />
 
           {/* Biometrics Shortcut Button if enabled */}
@@ -150,6 +158,7 @@ export default function LoginScreen() {
             <Button
               title="Unlock with Biometrics"
               variant="outline"
+              icon={<Ionicons name="finger-print" size={18} color="#6366F1" />}
               onPress={handleBiometricUnlock}
               className="mt-3 w-full"
             />
@@ -158,13 +167,13 @@ export default function LoginScreen() {
           {/* Divider */}
           <View className="flex-row items-center my-6">
             <View className="flex-1 h-[1px] bg-slate-800" />
-            <Text className="mx-3 text-xs font-semibold text-slate-500 uppercase tracking-widest">or</Text>
+            <Text className="mx-3 text-[10px] font-bold text-slate-500 uppercase tracking-widest">or</Text>
             <View className="flex-1 h-[1px] bg-slate-800" />
           </View>
 
           {/* Navigation Link to Registration */}
           <View className="flex-row justify-center items-center">
-            <Text className="text-slate-400 text-sm font-medium">
+            <Text className="text-slate-400 text-xs font-medium">
               Don't have an account?{' '}
             </Text>
             <TouchableOpacity
@@ -173,8 +182,8 @@ export default function LoginScreen() {
               onPress={() => router.push('/(auth)/register')}
               className="py-1 px-1 active:opacity-75"
             >
-              <Text className="text-indigo-400 text-sm font-bold">
-                Create Account
+              <Text className="text-indigo-400 text-xs font-bold">
+                Create Account →
               </Text>
             </TouchableOpacity>
           </View>

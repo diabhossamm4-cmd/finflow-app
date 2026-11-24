@@ -13,16 +13,23 @@ export const SecurityGateSplash: React.FC<SecurityGateSplashProps> = ({
   return (
     <View
       testID={testID}
-      className="flex-1 items-center justify-center bg-slate-900 px-6"
+      className="flex-1 items-center justify-center bg-slate-950 px-6 relative overflow-hidden"
     >
-      <View className="mb-6 h-16 w-16 items-center justify-center rounded-2xl bg-indigo-600 shadow-lg">
-        <Text className="text-2xl font-bold text-white">FF</Text>
+      {/* Ambient background glows */}
+      <View className="absolute w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+      <View className="mb-6 h-18 w-18 items-center justify-center rounded-3xl bg-indigo-600/15 border border-indigo-500/30 shadow-xl shadow-indigo-600/25">
+        <Text className="text-3xl font-black text-indigo-400 tracking-tighter">FF</Text>
       </View>
 
-      <ActivityIndicator size="large" color="#6366f1" className="mb-4" />
+      <Text className="text-2xl font-black text-white tracking-tight mb-2">FinFlow</Text>
+      <Text className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-6">
+        Institutional Digital Banking
+      </Text>
 
-      <Text className="text-lg font-semibold text-white">FinFlow Security Gate</Text>
-      <Text className="mt-2 text-center text-sm text-slate-400">{message}</Text>
+      <ActivityIndicator size="small" color="#6366F1" className="mb-4" />
+
+      <Text className="text-center text-xs text-slate-400 font-medium max-w-xs">{message}</Text>
     </View>
   );
 };

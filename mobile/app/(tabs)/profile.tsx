@@ -6,7 +6,8 @@ import {
   TouchableOpacity,
   Switch,
   RefreshControl,
-  ActivityIndicator
+  ActivityIndicator,
+  Alert
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -48,9 +49,22 @@ export default function ProfileScreen() {
     refetch: refetchKyc
   } = useKycStatusQuery();
 
-  const handleLogout = async () => {
-    await logout();
-    router.replace('/(auth)/login');
+  const handleLogout = () => {
+    Alert.alert(
+      'Log Out',
+      'Are you sure you want to log out of your FinFlow account?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Log Out',
+          style: 'destructive',
+          onPress: async () => {
+            await logout();
+            router.replace('/(auth)/login');
+          }
+        }
+      ]
+    );
   };
 
   const handleThemeChange = (newTheme: 'light' | 'dark') => {
@@ -93,10 +107,19 @@ export default function ProfileScreen() {
     selectedLimitCurrency
   );
 
+  const userInitials = user?.fullName
+    ? user.fullName
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'FF';
+
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
       <ScrollView
-        contentContainerClassName="p-5 pb-12 max-w-4xl mx-auto w-full"
+        contentContainerClassName="p-4 sm:px-6 md:px-8 pb-14 max-w-4xl mx-auto w-full"
         refreshControl={
           <RefreshControl
             refreshing={isKycRefetching}
@@ -107,18 +130,20 @@ export default function ProfileScreen() {
         }
       >
         {/* User Profile Identity Section */}
-        <View className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-5 shadow-sm dark:shadow-lg">
-          <View className="flex-row items-center mb-4">
-            <View className="w-13 h-13 rounded-2xl bg-indigo-600/10 dark:bg-indigo-600/20 border border-indigo-500/20 dark:border-indigo-500/30 justify-center items-center mr-4">
-              <Text className="text-indigo-600 dark:text-indigo-400 text-2xl font-black">
-                {user?.fullName?.charAt(0)?.toUpperCase() || 'U'}
+        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 mb-5 shadow-sm dark:shadow-none">
+          <View className="flex-row items-center mb-5">
+            <View className="w-14 h-14 rounded-2xl bg-indigo-600/10 dark:bg-indigo-600/20 border border-indigo-500/20 justify-center items-center mr-4 shadow-sm">
+              <Text className="text-indigo-600 dark:text-indigo-400 text-xl font-black">
+                {userInitials}
               </Text>
             </View>
-            <View className="flex-1">
-              <Text className="text-slate-900 dark:text-white text-lg font-bold tracking-tight">
+            <View className="flex-1 mr-2">
+              <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight" numberOfLines={1}>
                 {user?.fullName || 'FinFlow User'}
               </Text>
-              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">{user?.email}</Text>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium" numberOfLines={1}>
+                {user?.email}
+              </Text>
             </View>
 
             {/* Quick Dark/Light Toggle Button */}
@@ -128,28 +153,28 @@ export default function ProfileScreen() {
               accessibilityLabel={`Switch to ${isDark ? 'light' : 'dark'} mode`}
               onPress={handleToggleTheme}
               hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-              className="flex-row items-center px-3.5 py-1.5 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 active:opacity-60"
+              className="flex-row items-center px-3.5 py-2 rounded-full bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 active:opacity-60"
             >
               <Ionicons
                 name={isDark ? 'sunny' : 'moon'}
                 size={14}
                 color={isDark ? '#F59E0B' : '#6366F1'}
               />
-              <Text className="text-[11px] font-bold ml-1.5 text-slate-800 dark:text-slate-200">
+              <Text className="text-[11px] font-extrabold ml-1.5 text-slate-800 dark:text-slate-200">
                 {isDark ? 'Light' : 'Dark'}
               </Text>
             </TouchableOpacity>
           </View>
 
-          <View className="border-t border-slate-100 dark:border-slate-800 pt-3 flex-row justify-between">
+          <View className="border-t border-slate-100 dark:border-slate-800/80 pt-3.5 flex-row justify-between">
             <View>
-              <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Account ID</Text>
+              <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Account ID</Text>
               <Text className="text-slate-700 dark:text-slate-300 text-xs font-mono mt-0.5">
                 {user?.id ? `${user.id.slice(0, 8)}...${user.id.slice(-4)}` : 'N/A'}
               </Text>
             </View>
             <View className="items-end">
-              <Text className="text-slate-400 dark:text-slate-500 text-[10px] font-bold uppercase tracking-wider">Member Since</Text>
+              <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">Member Since</Text>
               <Text className="text-slate-700 dark:text-slate-300 text-xs mt-0.5 font-medium">
                 {user?.createdAt ? new Date(user.createdAt).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }) : '2026'}
               </Text>
@@ -159,9 +184,9 @@ export default function ProfileScreen() {
 
         {/* KYC Verification & Tier Status Card */}
         {isKycLoading ? (
-          <View className="p-6 items-center">
+          <View className="p-8 items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl mb-5 shadow-sm">
             <ActivityIndicator size="small" color="#6366F1" />
-            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-2">Loading verification status...</Text>
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-2.5 font-medium">Loading verification status...</Text>
           </View>
         ) : (
           <KycTierCard
@@ -176,10 +201,10 @@ export default function ProfileScreen() {
         {/* Transaction Limits Section */}
         <View className="mb-6">
           <View className="mb-3 px-1">
-            <Text className="text-slate-900 dark:text-white text-lg font-bold tracking-tight">
+            <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight">
               Transaction & Exchange Limits
             </Text>
-            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
               Regulatory transfer & exchange ceilings applied in UTC calendar windows.
             </Text>
           </View>
@@ -194,16 +219,16 @@ export default function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`View limits in ${curr}`}
                   onPress={() => setSelectedLimitCurrency(curr)}
-                  className={`flex-1 py-2.5 rounded-xl border items-center ${
+                  className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
                     isSelected
-                      ? 'bg-indigo-600/10 dark:bg-indigo-600/20 border-indigo-500'
-                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                      ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                      : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                   }`}
                 >
                   <Text
                     className={`text-xs font-bold ${
                       isSelected
-                        ? 'text-indigo-600 dark:text-indigo-400'
+                        ? 'text-white'
                         : 'text-slate-600 dark:text-slate-400'
                     }`}
                   >
@@ -215,21 +240,21 @@ export default function ProfileScreen() {
           </View>
 
           {/* Per-Transaction Limit Box */}
-          <View className="bg-white dark:bg-slate-900/90 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 mb-3 flex-row justify-between items-center shadow-sm">
+          <View className="bg-white dark:bg-slate-900 rounded-2xl p-4.5 border border-slate-200 dark:border-slate-800 mb-3 flex-row justify-between items-center shadow-sm dark:shadow-none">
             <View>
-              <Text className="text-slate-500 dark:text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+              <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                 Per-Transaction Limit
               </Text>
-              <Text className="text-slate-400 dark:text-slate-500 text-xs mt-0.5">
-                Maximum amount per individual transfer or conversion
+              <Text className="text-slate-500 text-xs mt-0.5 font-medium">
+                Maximum amount per individual transaction
               </Text>
             </View>
-            <Text className="text-slate-900 dark:text-slate-100 text-base font-bold">
+            <Text className="text-slate-900 dark:text-slate-100 text-base font-black">
               {formattedPerTx}
             </Text>
           </View>
 
-          {/* Daily Limit Gauge (UI-only presentation) */}
+          {/* Daily Limit Gauge */}
           <KycLimitGauge
             label="Daily Transfer & Exchange Quota"
             usageCents={currentDailyUsageCents}
@@ -240,7 +265,7 @@ export default function ProfileScreen() {
             currency={selectedLimitCurrency}
           />
 
-          {/* Monthly Limit Gauge (UI-only presentation) */}
+          {/* Monthly Limit Gauge */}
           <KycLimitGauge
             label="Monthly Transfer & Exchange Quota"
             usageCents={currentMonthlyUsageCents}
@@ -253,18 +278,18 @@ export default function ProfileScreen() {
         </View>
 
         {/* Security & Preferences Section */}
-        <View className="bg-white dark:bg-slate-900/90 rounded-3xl p-5 mb-6 border border-slate-200 dark:border-slate-800 shadow-sm">
-          <Text className="text-slate-900 dark:text-white text-base font-bold mb-4">
+        <View className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 mb-6 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+          <Text className="text-slate-900 dark:text-white text-base font-black tracking-tight mb-4">
             Security & Preferences
           </Text>
 
           {/* Theme Appearance Mode Toggle */}
           <View className="flex-row justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
             <View className="flex-1 mr-4">
-              <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold">
+              <Text className="text-slate-800 dark:text-slate-200 text-sm font-bold">
                 Theme Appearance
               </Text>
-              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
                 Switch between Light and Dark interface
               </Text>
             </View>
@@ -274,8 +299,8 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Switch to Light Theme"
                 onPress={() => handleThemeChange('light')}
-                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
-                  !isDark ? 'bg-white' : 'bg-transparent'
+                className={`flex-row items-center px-3.5 py-2 rounded-xl transition-all ${
+                  !isDark ? 'bg-white shadow-sm' : 'bg-transparent'
                 }`}
               >
                 <Ionicons
@@ -296,8 +321,8 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Switch to Dark Theme"
                 onPress={() => handleThemeChange('dark')}
-                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
-                  isDark ? 'bg-slate-800' : 'bg-transparent'
+                className={`flex-row items-center px-3.5 py-2 rounded-xl transition-all ${
+                  isDark ? 'bg-slate-800 shadow-sm' : 'bg-transparent'
                 }`}
               >
                 <Ionicons
@@ -317,13 +342,13 @@ export default function ProfileScreen() {
           </View>
 
           {/* Biometrics Toggle */}
-          <View className="flex-row justify-between items-center py-3 border-b border-slate-100 dark:border-slate-800">
+          <View className="flex-row justify-between items-center py-3.5 border-b border-slate-100 dark:border-slate-800">
             <View className="flex-1 mr-4">
-              <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold">
+              <Text className="text-slate-800 dark:text-slate-200 text-sm font-bold">
                 Biometric App Unlock
               </Text>
-              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5">
-                Prompt Face ID / Fingerprint on application launch
+              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
+                Prompt Face ID / Fingerprint on launch
               </Text>
             </View>
             <Switch
@@ -336,10 +361,10 @@ export default function ProfileScreen() {
 
           {/* Primary Display Currency */}
           <View className="pt-4">
-            <Text className="text-slate-800 dark:text-slate-200 text-sm font-semibold mb-1">
+            <Text className="text-slate-800 dark:text-slate-200 text-sm font-bold mb-0.5">
               Primary Display Currency
             </Text>
-            <Text className="text-slate-500 dark:text-slate-400 text-xs mb-3">
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mb-3 font-medium">
               Default currency view for wallet balances
             </Text>
 
@@ -352,16 +377,16 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Set default display currency to ${curr}`}
                     onPress={() => setActiveCurrency(curr)}
-                    className={`flex-1 py-2 rounded-xl border items-center ${
+                    className={`flex-1 py-2 rounded-xl border items-center transition-all ${
                       isSelected
-                        ? 'bg-indigo-600/10 dark:bg-indigo-600/20 border-indigo-500'
-                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100 dark:active:bg-slate-800'
+                        ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                     }`}
                   >
                     <Text
                       className={`text-xs font-bold ${
                         isSelected
-                          ? 'text-indigo-600 dark:text-indigo-400'
+                          ? 'text-white'
                           : 'text-slate-600 dark:text-slate-400'
                       }`}
                     >
@@ -379,9 +404,10 @@ export default function ProfileScreen() {
           accessibilityRole="button"
           accessibilityLabel="Log out of FinFlow"
           onPress={handleLogout}
-          className="bg-rose-500/10 border border-rose-500/20 rounded-2xl py-3.5 items-center active:bg-rose-500/20"
+          className="bg-rose-500/10 border border-rose-500/20 rounded-2xl py-4 items-center active:bg-rose-500/20 flex-row justify-center"
         >
-          <Text className="text-rose-500 dark:text-rose-400 text-sm font-bold">
+          <Ionicons name="log-out-outline" size={18} color="#F43F5E" style={{ marginRight: 6 }} />
+          <Text className="text-rose-600 dark:text-rose-400 text-sm font-bold">
             Log Out of Account
           </Text>
         </TouchableOpacity>

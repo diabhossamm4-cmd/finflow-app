@@ -8,6 +8,7 @@ import {
   Platform,
   ScrollView
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { KycDocumentType } from '../../types/kyc.types';
@@ -21,10 +22,10 @@ export interface KycDocumentModalProps {
   onSuccess?: () => void;
 }
 
-const DOCUMENT_OPTIONS: { type: KycDocumentType; label: string }[] = [
-  { type: 'PASSPORT', label: 'Passport' },
-  { type: 'NATIONAL_ID', label: 'National ID' },
-  { type: 'DRIVERS_LICENSE', label: "Driver's License" }
+const DOCUMENT_OPTIONS: { type: KycDocumentType; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+  { type: 'PASSPORT', label: 'Passport', icon: 'airplane-outline' },
+  { type: 'NATIONAL_ID', label: 'National ID', icon: 'card-outline' },
+  { type: 'DRIVERS_LICENSE', label: "Driver's License", icon: 'car-outline' }
 ];
 
 export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentModalProps) {
@@ -70,42 +71,46 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={handleClose}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4"
       >
-        <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
+        <View className="w-full sm:max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-[32px] sm:rounded-3xl p-6 max-h-[90%] shadow-2xl">
+          {/* Sheet Handle */}
+          <View className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full self-center mb-5 sm:hidden" />
+
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* Header */}
-            <View className="flex-row justify-between items-center mb-4">
-              <Text className="text-white text-xl font-bold tracking-tight">
-                Identity Verification
-              </Text>
+            <View className="flex-row justify-between items-center mb-3">
+              <View>
+                <Text className="text-slate-900 dark:text-white text-xl font-black tracking-tight">
+                  Identity Verification
+                </Text>
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+                  Upgrade your account to Tier 2 limits
+                </Text>
+              </View>
               <TouchableOpacity
                 accessibilityRole="button"
                 accessibilityLabel="Close verification modal"
                 onPress={handleClose}
                 disabled={submitMutation.isPending}
-                className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+                className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:opacity-60"
               >
-                <Text className="text-slate-400 text-sm font-bold">✕</Text>
+                <Ionicons name="close" size={18} color="#64748B" />
               </TouchableOpacity>
             </View>
 
-            <Text className="text-slate-400 text-xs leading-relaxed mb-5 font-medium">
-              Verify your identity using a government-issued document to upgrade your account to Tier 2
-              and unlock expanded daily limits.
-            </Text>
-
             {/* API Error Banner */}
             {apiError && (
-              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3 mb-4">
-                <Text className="text-rose-400 text-xs font-semibold">{apiError}</Text>
+              <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4 flex-row items-center">
+                <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+                <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold flex-1">{apiError}</Text>
               </View>
             )}
 
             {/* Document Type Selector */}
-            <Text className="text-slate-400 text-xs font-semibold uppercase tracking-wider mb-2 ml-0.5">
-              Document Type
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider mb-2 ml-0.5">
+              Select Document Type
             </Text>
             <View className="flex-row gap-2 mb-4">
               {DOCUMENT_OPTIONS.map((opt) => {
@@ -117,15 +122,21 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
                     accessibilityLabel={`Select ${opt.label}`}
                     onPress={() => setDocumentType(opt.type)}
                     disabled={submitMutation.isPending}
-                    className={`flex-1 py-2.5 px-2 rounded-xl border items-center ${
+                    className={`flex-1 py-3 px-2 rounded-2xl border items-center transition-all ${
                       isSelected
-                        ? 'bg-indigo-600/20 border-indigo-500'
-                        : 'bg-slate-950 border-slate-800 active:bg-slate-800'
+                        ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                        : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                     }`}
                   >
+                    <Ionicons
+                      name={opt.icon}
+                      size={18}
+                      color={isSelected ? '#FFFFFF' : '#64748B'}
+                      style={{ marginBottom: 4 }}
+                    />
                     <Text
                       className={`text-xs font-bold text-center ${
-                        isSelected ? 'text-indigo-400' : 'text-slate-400'
+                        isSelected ? 'text-white' : 'text-slate-700 dark:text-slate-400'
                       }`}
                     >
                       {opt.label}
@@ -153,15 +164,18 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
             />
 
             {/* Notice */}
-            <View className="bg-slate-950/80 rounded-xl p-3 mt-1 mb-5 border-l-4 border-indigo-500">
-              <Text className="text-slate-400 text-xs leading-relaxed font-medium">
-                ℹ <Text className="text-slate-200 font-bold">Simulated Approval:</Text> In
-                the FinFlow sandbox environment, valid government document numbers are verified instantly.
+            <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-3.5 mb-5 border border-slate-200 dark:border-slate-800">
+              <View className="flex-row items-center mb-1">
+                <Ionicons name="information-circle" size={16} color="#6366F1" style={{ marginRight: 6 }} />
+                <Text className="text-slate-900 dark:text-slate-200 text-xs font-bold">Simulated Sandbox Approval</Text>
+              </View>
+              <Text className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed font-medium">
+                In this test environment, valid format government document numbers are verified and applied in real time.
               </Text>
             </View>
 
             {/* Action Buttons */}
-            <View className="flex-row gap-3 mb-3">
+            <View className="flex-row gap-3 mb-4">
               <Button
                 variant="secondary"
                 title="Cancel"
@@ -171,11 +185,11 @@ export function KycDocumentModal({ visible, onClose, onSuccess }: KycDocumentMod
               />
               <Button
                 variant="primary"
-                title={submitMutation.isPending ? 'Verifying...' : 'Submit Verification'}
+                title={submitMutation.isPending ? 'Verifying...' : 'Submit ID'}
                 onPress={handleSubmit}
                 isLoading={submitMutation.isPending}
                 disabled={submitMutation.isPending}
-                className="flex-1"
+                className="flex-1 shadow-md shadow-indigo-600/30"
               />
             </View>
           </ScrollView>

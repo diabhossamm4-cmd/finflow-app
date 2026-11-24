@@ -8,6 +8,7 @@ import {
   TouchableOpacity
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
 import { PinPad } from '../../src/components/security/PinPad';
@@ -89,19 +90,35 @@ export default function RegisterScreen() {
         contentContainerClassName="flex-grow justify-center items-center px-4 sm:px-6 py-10"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="w-full max-w-md bg-slate-900/80 border border-slate-800/80 rounded-3xl p-6 sm:p-8 shadow-2xl backdrop-blur-md">
+        <View className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden">
+          {/* Subtle Ambient Glow */}
+          <View className="absolute -right-16 -top-16 w-44 h-44 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+          <View className="absolute -left-16 -bottom-16 w-44 h-44 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
           {/* Header */}
           <View className="mb-6 items-center">
-            <View className="w-12 h-12 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 items-center justify-center mb-2.5">
+            <View className="w-14 h-14 rounded-2xl bg-indigo-600/15 border border-indigo-500/30 items-center justify-center mb-2.5 shadow-md shadow-indigo-600/20">
               <Text className="text-xl font-black text-indigo-400">FF</Text>
             </View>
-            <Text className="text-2xl font-extrabold text-white tracking-tight">
+            <Text className="text-2xl font-black text-white tracking-tight">
               Create Account
             </Text>
-            <Text className="text-xs text-slate-400 mt-1 font-medium">
-              {step === 'profile'
-                ? 'Step 1 of 2: Profile & Credentials'
-                : 'Step 2 of 2: Authorize 4-Digit Security PIN'}
+
+            {/* Stepper Indicator */}
+            <View className="flex-row items-center gap-2 mt-3">
+              <View
+                className={`h-1.5 rounded-full transition-all ${
+                  step === 'profile' ? 'w-8 bg-indigo-500' : 'w-4 bg-indigo-600'
+                }`}
+              />
+              <View
+                className={`h-1.5 rounded-full transition-all ${
+                  step === 'pin' ? 'w-8 bg-indigo-500' : 'w-4 bg-slate-800'
+                }`}
+              />
+            </View>
+            <Text className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mt-2">
+              {step === 'profile' ? 'Step 1: Credentials' : 'Step 2: 4-Digit Security PIN'}
             </Text>
           </View>
 
@@ -109,9 +126,10 @@ export default function RegisterScreen() {
           {serverError ? (
             <View
               accessibilityLiveRegion="assertive"
-              className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3.5 mb-5"
+              className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-5 flex-row items-center"
             >
-              <Text className="text-xs font-semibold text-rose-300 text-center">
+              <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+              <Text className="text-xs font-bold text-rose-300 flex-1">
                 {serverError}
               </Text>
             </View>
@@ -123,6 +141,7 @@ export default function RegisterScreen() {
                 label="Full Legal Name"
                 placeholder="e.g. Robert California"
                 autoComplete="name"
+                leftIcon="person-outline"
                 value={fullName}
                 onChangeText={(text) => {
                   setFullName(text);
@@ -136,6 +155,7 @@ export default function RegisterScreen() {
                 placeholder="name@example.com"
                 keyboardType="email-address"
                 autoComplete="email"
+                leftIcon="mail-outline"
                 value={email}
                 onChangeText={(text) => {
                   setEmail(text);
@@ -146,9 +166,10 @@ export default function RegisterScreen() {
 
               <Input
                 label="Password"
-                placeholder="Min. 8 chars (A-Z, a-z, 0-9, symbol)"
+                placeholder="Min. 8 chars (letters, digits, symbols)"
                 isPassword
                 autoComplete="new-password"
+                leftIcon="lock-closed-outline"
                 value={password}
                 onChangeText={(text) => {
                   setPassword(text);
@@ -162,6 +183,7 @@ export default function RegisterScreen() {
                 placeholder="Re-enter your password"
                 isPassword
                 autoComplete="new-password"
+                leftIcon="shield-checkmark-outline"
                 value={confirmPassword}
                 onChangeText={(text) => {
                   setConfirmPassword(text);
@@ -171,13 +193,13 @@ export default function RegisterScreen() {
               />
 
               <Button
-                title="Continue to PIN Setup"
+                title="Continue to PIN Setup →"
                 onPress={handleProceedToPin}
-                className="mt-3 w-full"
+                className="mt-3 w-full shadow-lg shadow-indigo-600/30"
               />
 
               <View className="flex-row justify-center items-center mt-6">
-                <Text className="text-slate-400 text-sm font-medium">
+                <Text className="text-slate-400 text-xs font-medium">
                   Already have an account?{' '}
                 </Text>
                 <TouchableOpacity
@@ -186,8 +208,8 @@ export default function RegisterScreen() {
                   onPress={() => router.push('/(auth)/login')}
                   className="py-1 px-1 active:opacity-75"
                 >
-                  <Text className="text-indigo-400 text-sm font-bold">
-                    Sign In
+                  <Text className="text-indigo-400 text-xs font-bold">
+                    Sign In →
                   </Text>
                 </TouchableOpacity>
               </View>
@@ -204,7 +226,7 @@ export default function RegisterScreen() {
 
               {isSubmitting ? (
                 <Text className="text-indigo-400 text-xs font-semibold text-center mt-4 animate-pulse">
-                  Creating ledger accounts & multi-currency wallets...
+                  Initializing ledger accounts & multi-currency wallets...
                 </Text>
               ) : null}
             </View>

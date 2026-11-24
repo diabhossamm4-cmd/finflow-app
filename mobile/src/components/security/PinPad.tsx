@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 
 interface PinPadProps {
   onComplete: (pin: string) => void;
@@ -62,15 +63,20 @@ export const PinPad: React.FC<PinPadProps> = ({
 
   return (
     <View className="items-center w-full max-w-xs mx-auto">
-      <Text className="text-white text-xl font-bold tracking-tight mb-1 text-center">
+      {/* Pad Header */}
+      <View className="w-12 h-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 items-center justify-center mb-3">
+        <Ionicons name="shield-checkmark" size={24} color="#6366F1" />
+      </View>
+
+      <Text className="text-slate-900 dark:text-white text-xl font-black tracking-tight mb-1 text-center">
         {confirmStep ? 'Confirm Security PIN' : title}
       </Text>
-      <Text className="text-slate-400 text-xs mb-6 text-center font-medium">
+      <Text className="text-slate-500 dark:text-slate-400 text-xs mb-6 text-center font-medium px-2">
         {confirmStep ? 'Re-enter your 4-digit PIN to confirm' : subtitle}
       </Text>
 
       {/* PIN Dots */}
-      <View className="flex-row gap-4 mb-6">
+      <View className="flex-row items-center gap-4 mb-6">
         {[0, 1, 2, 3].map((index) => {
           const isFilled = pin.length > index;
           return (
@@ -78,10 +84,10 @@ export const PinPad: React.FC<PinPadProps> = ({
               key={index}
               className={`w-4 h-4 rounded-full transition-all ${
                 displayError
-                  ? 'bg-rose-500'
+                  ? 'bg-rose-500 ring-4 ring-rose-500/20'
                   : isFilled
-                  ? 'bg-indigo-500 shadow-md shadow-indigo-500/40'
-                  : 'bg-slate-800 border border-slate-700'
+                  ? 'bg-indigo-600 dark:bg-indigo-500 ring-4 ring-indigo-500/25'
+                  : 'bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700'
               }`}
             />
           );
@@ -90,15 +96,18 @@ export const PinPad: React.FC<PinPadProps> = ({
 
       {/* Error Message */}
       {displayError ? (
-        <Text
-          accessibilityLiveRegion="assertive"
-          className="text-rose-400 text-xs font-semibold mb-4 text-center"
-        >
-          {displayError}
-        </Text>
+        <View className="flex-row items-center bg-rose-500/10 border border-rose-500/25 px-3 py-1.5 rounded-full mb-4">
+          <Ionicons name="alert-circle" size={13} color="#F43F5E" style={{ marginRight: 4 }} />
+          <Text
+            accessibilityLiveRegion="assertive"
+            className="text-rose-500 dark:text-rose-400 text-xs font-bold text-center"
+          >
+            {displayError}
+          </Text>
+        </View>
       ) : null}
 
-      {/* Numeric Keypad */}
+      {/* Keypad */}
       <View className="flex-row flex-wrap w-64 justify-between gap-y-3">
         {DIGITS.map((digit, index) => {
           if (digit === '') {
@@ -115,19 +124,17 @@ export const PinPad: React.FC<PinPadProps> = ({
               onPress={() => handleDigit(digit)}
               className={`w-18 h-18 rounded-2xl items-center justify-center active:scale-95 transition-all ${
                 isBackspace
-                  ? 'bg-slate-900/60 border border-slate-800'
-                  : 'bg-slate-900 border border-slate-800/80 active:bg-indigo-600/20'
+                  ? 'bg-slate-100 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800'
+                  : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 active:bg-indigo-50 dark:active:bg-indigo-600/20 shadow-sm dark:shadow-none'
               }`}
             >
-              <Text
-                className={`font-black ${
-                  isBackspace
-                    ? 'text-slate-400 text-lg'
-                    : 'text-white text-2xl'
-                }`}
-              >
-                {digit}
-              </Text>
+              {isBackspace ? (
+                <Ionicons name="backspace-outline" size={22} color="#64748B" />
+              ) : (
+                <Text className="text-slate-900 dark:text-white font-extrabold text-2xl">
+                  {digit}
+                </Text>
+              )}
             </TouchableOpacity>
           );
         })}
@@ -141,7 +148,7 @@ export const PinPad: React.FC<PinPadProps> = ({
           onPress={onCancel}
           className="mt-6 py-2 px-4 active:opacity-75"
         >
-          <Text className="text-slate-400 text-xs font-bold uppercase tracking-wider">
+          <Text className="text-slate-500 dark:text-slate-400 text-xs font-bold uppercase tracking-wider">
             Cancel
           </Text>
         </TouchableOpacity>

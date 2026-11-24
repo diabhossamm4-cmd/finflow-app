@@ -4,9 +4,11 @@ import {
   Text,
   FlatList,
   TextInput,
-  RefreshControl
+  RefreshControl,
+  TouchableOpacity
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useBeneficiariesQuery } from '../../src/hooks/use-beneficiaries';
 import { BeneficiaryCard } from '../../src/components/beneficiary/BeneficiaryCard';
 import { AddBeneficiaryModal } from '../../src/components/beneficiary/AddBeneficiaryModal';
@@ -16,6 +18,7 @@ import { Button } from '../../src/components/common/Button';
 
 export default function BeneficiariesScreen() {
   const [searchQuery, setSearchQuery] = useState('');
+  const [filterType, setFilterType] = useState<'ALL' | 'BANK' | 'INTERNAL'>('ALL');
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
   const [selectedBeneficiary, setSelectedBeneficiary] = useState<BeneficiaryDto | null>(null);
 
@@ -23,53 +26,98 @@ export default function BeneficiariesScreen() {
     useBeneficiariesQuery();
 
   const filteredBeneficiaries = useMemo(() => {
+    let list = beneficiaries;
+    if (filterType !== 'ALL') {
+      list = list.filter((b) => b.type === filterType);
+    }
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return beneficiaries;
-    return beneficiaries.filter(
+    if (!q) return list;
+    return list.filter(
       (b) =>
         b.name.toLowerCase().includes(q) ||
         b.accountIdentifier.toLowerCase().includes(q) ||
         b.currency.toLowerCase().includes(q) ||
         (b.bankName && b.bankName.toLowerCase().includes(q))
     );
-  }, [beneficiaries, searchQuery]);
+  }, [beneficiaries, searchQuery, filterType]);
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
-      <View className="flex-1 px-5 pt-4 max-w-4xl mx-auto w-full">
+      <View className="flex-1 px-4 sm:px-6 md:px-8 pt-3 max-w-4xl mx-auto w-full">
         {/* Title & Add Button Bar */}
-        <View className="flex-row justify-between items-center mb-5">
+        <View className="flex-row justify-between items-center mb-5 px-1">
           <View>
             <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight">
               Beneficiaries
             </Text>
-            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-1">
+            <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
               Manage saved bank & peer transfer recipients
             </Text>
           </View>
-          <Button
-            title="+ Add"
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Add new beneficiary"
             onPress={() => setIsAddModalVisible(true)}
-            className="px-5 min-h-[42px] py-2"
-          />
+            className="flex-row items-center bg-indigo-600 active:bg-indigo-700 py-2.5 px-4 rounded-xl shadow-md shadow-indigo-600/30"
+          >
+            <Ionicons name="add" size={16} color="#FFFFFF" style={{ marginRight: 4 }} />
+            <Text className="text-white text-xs font-bold">Add</Text>
+          </TouchableOpacity>
         </View>
 
-        {/* Search Input */}
-        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-3 mb-4 flex-row items-center shadow-sm dark:shadow-none">
+        {/* Search Input Bar */}
+        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2 mb-3 flex-row items-center shadow-sm dark:shadow-none">
+          <Ionicons name="search" size={18} color="#94A3B8" style={{ marginRight: 10 }} />
           <TextInput
             placeholder="Search by name, account, or currency..."
-            placeholderTextColor="#64748B"
+            placeholderTextColor="#94A3B8"
             value={searchQuery}
             onChangeText={setSearchQuery}
-            className="flex-1 text-slate-900 dark:text-white text-sm font-medium"
+            className="flex-1 text-slate-900 dark:text-white text-sm font-medium py-1.5"
             autoCapitalize="none"
           />
+          {searchQuery ? (
+            <TouchableOpacity onPress={() => setSearchQuery('')} className="p-1">
+              <Ionicons name="close-circle" size={16} color="#94A3B8" />
+            </TouchableOpacity>
+          ) : null}
+        </View>
+
+        {/* Type Filter Pills */}
+        <View className="flex-row gap-2 mb-4 px-0.5">
+          {[
+            { id: 'ALL', label: 'All Recipients' },
+            { id: 'BANK', label: 'Bank Accounts' },
+            { id: 'INTERNAL', label: 'FinFlow Peers' }
+          ].map((tab) => {
+            const isSelected = filterType === tab.id;
+            return (
+              <TouchableOpacity
+                key={tab.id}
+                onPress={() => setFilterType(tab.id as any)}
+                className={`py-1.5 px-3.5 rounded-full border transition-all ${
+                  isSelected
+                    ? 'bg-indigo-600 border-indigo-600'
+                    : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100'
+                }`}
+              >
+                <Text
+                  className={`text-xs font-bold ${
+                    isSelected ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+                  }`}
+                >
+                  {tab.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </View>
 
         {/* Error Banner */}
         {error && (
-          <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4">
-            <Text className="text-rose-500 dark:text-rose-400 text-xs font-semibold">
+          <View className="bg-rose-500/10 border border-rose-500/30 rounded-2xl p-3.5 mb-4 flex-row items-center">
+            <Ionicons name="alert-circle" size={16} color="#F43F5E" style={{ marginRight: 8 }} />
+            <Text className="text-rose-600 dark:text-rose-400 text-xs font-bold flex-1">
               {error.message || 'Failed to load recipients'}
             </Text>
           </View>
@@ -96,10 +144,10 @@ export default function BeneficiariesScreen() {
           ListEmptyComponent={
             !isLoading ? (
               <View className="items-center justify-center py-16">
-                <View className="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center mb-4">
-                  <Text className="text-2xl">👥</Text>
+                <View className="w-16 h-16 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center mb-4 shadow-sm">
+                  <Ionicons name="people-outline" size={28} color="#94A3B8" />
                 </View>
-                <Text className="text-slate-900 dark:text-white text-lg font-bold mb-1.5">
+                <Text className="text-slate-900 dark:text-white text-lg font-black mb-1">
                   {searchQuery ? 'No Recipients Found' : 'No Beneficiaries Yet'}
                 </Text>
                 <Text className="text-slate-500 dark:text-slate-400 text-xs text-center mb-6 max-w-xs font-medium">

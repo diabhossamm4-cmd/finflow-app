@@ -9,6 +9,7 @@ import {
   ActivityIndicator
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Ionicons } from '@expo/vector-icons';
 import { useTransferStore } from '../../src/stores/transfer-store';
 import { useBeneficiariesQuery } from '../../src/hooks/use-beneficiaries';
 import {
@@ -116,37 +117,67 @@ export default function TransferScreen() {
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-slate-50 dark:bg-slate-950">
-      <View className="flex-1 px-5 pt-4 max-w-4xl mx-auto w-full">
+      <View className="flex-1 px-4 sm:px-6 md:px-8 pt-3 max-w-4xl mx-auto w-full">
+        {/* Title Header */}
+        <View className="mb-4 px-1">
+          <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight">
+            Transfers & Payments
+          </Text>
+          <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium">
+            Atomic peer-to-peer and bank wire execution
+          </Text>
+        </View>
+
         {/* Top Segmented Tab Control */}
         <View className="flex-row bg-slate-200/80 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-1 mb-5">
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Switch to send money"
             onPress={() => setActiveTab('send')}
-            className={`flex-1 py-2.5 items-center rounded-xl ${
-              activeTab === 'send' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+            className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
+              activeTab === 'send' ? 'bg-indigo-600 shadow-sm' : 'bg-transparent'
             }`}
           >
-            <Text
-              className={`text-xs font-bold ${
-                activeTab === 'send' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              Send Money
-            </Text>
+            <View className="flex-row items-center">
+              <Ionicons
+                name="paper-plane"
+                size={14}
+                color={activeTab === 'send' ? '#FFFFFF' : '#64748B'}
+                style={{ marginRight: 6 }}
+              />
+              <Text
+                className={`text-xs font-bold ${
+                  activeTab === 'send' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Send Money
+              </Text>
+            </View>
           </TouchableOpacity>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Switch to transfer history"
             onPress={() => setActiveTab('history')}
-            className={`flex-1 py-2.5 items-center rounded-xl ${
-              activeTab === 'history' ? 'bg-indigo-600 shadow-md shadow-indigo-600/30' : 'bg-transparent'
+            className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
+              activeTab === 'history' ? 'bg-indigo-600 shadow-sm' : 'bg-transparent'
             }`}
           >
-            <Text
-              className={`text-xs font-bold ${
-                activeTab === 'history' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
-              }`}
-            >
-              Transfer History
-            </Text>
+            <View className="flex-row items-center">
+              <Ionicons
+                name="time"
+                size={14}
+                color={activeTab === 'history' ? '#FFFFFF' : '#64748B'}
+                style={{ marginRight: 6 }}
+              />
+              <Text
+                className={`text-xs font-bold ${
+                  activeTab === 'history' ? 'text-white' : 'text-slate-600 dark:text-slate-400'
+                }`}
+              >
+                Transfer History
+              </Text>
+            </View>
           </TouchableOpacity>
         </View>
 
@@ -205,16 +236,19 @@ export default function TransferScreen() {
 
             {/* Informational KYC Daily Limit Indicator */}
             {kycLimits && (
-              <View className="bg-white dark:bg-slate-900/90 rounded-xl px-3.5 py-2.5 mb-4 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
-                <Text className="text-slate-500 dark:text-slate-400 text-xs">
-                  Daily Limit: <Text className="text-slate-800 dark:text-slate-200 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text> remaining
-                </Text>
+              <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-4 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+                <View className="flex-row items-center flex-1 mr-2">
+                  <Ionicons name="speedometer-outline" size={16} color="#6366F1" style={{ marginRight: 8 }} />
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs">
+                    Daily Quota: <Text className="text-slate-900 dark:text-slate-100 font-bold">{kycLimits.formattedRemainingDaily || 'Available'}</Text>
+                  </Text>
+                </View>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel="View full KYC limits"
                   onPress={() => router.push('/(tabs)/profile')}
                 >
-                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">View Limits →</Text>
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold">Limits →</Text>
                 </TouchableOpacity>
               </View>
             )}
@@ -239,24 +273,30 @@ export default function TransferScreen() {
 
                 return (
                   <View className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-3 shadow-sm dark:shadow-none">
-                    <View className="flex-row justify-between mb-1">
-                      <Text className="text-slate-900 dark:text-white text-base font-bold tracking-tight">
-                        {item.beneficiaryName}
-                      </Text>
-                      <Text className="text-emerald-600 dark:text-emerald-400 text-base font-black">
-                        {formattedAmt}
-                      </Text>
+                    <View className="flex-row items-center justify-between mb-1">
+                      <View className="flex-row items-center flex-1 mr-2">
+                        <View className="w-9 h-9 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 items-center justify-center mr-3">
+                          <Ionicons name="arrow-up" size={18} color="#6366F1" />
+                        </View>
+                        <View className="flex-1">
+                          <Text className="text-slate-900 dark:text-white text-base font-extrabold tracking-tight" numberOfLines={1}>
+                            {item.beneficiaryName}
+                          </Text>
+                          <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium" numberOfLines={1}>
+                            {item.reference ? item.reference : 'Money Transfer'}
+                          </Text>
+                        </View>
+                      </View>
+                      <View className="items-end">
+                        <Text className="text-slate-900 dark:text-white text-base font-black">
+                          -{formattedAmt}
+                        </Text>
+                        <Text className="text-slate-400 text-[10px] font-medium">Fee: {formattedFee}</Text>
+                      </View>
                     </View>
 
-                    <View className="flex-row justify-between mb-2.5">
-                      <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
-                        {item.reference ? item.reference : 'Money Transfer'}
-                      </Text>
-                      <Text className="text-slate-400 dark:text-slate-500 text-xs">Fee: {formattedFee}</Text>
-                    </View>
-
-                    <View className="flex-row justify-between items-center pt-2.5 border-t border-slate-100 dark:border-slate-800/80">
-                      <Text className="text-slate-400 dark:text-slate-500 text-[11px] font-medium">
+                    <View className="flex-row justify-between items-center pt-2.5 mt-2 border-t border-slate-100 dark:border-slate-800/80">
+                      <Text className="text-slate-400 text-[11px] font-medium">
                         {new Date(item.createdAt || item.created_at || '').toLocaleDateString('en-US', {
                           month: 'short',
                           day: 'numeric',
@@ -296,9 +336,15 @@ export default function TransferScreen() {
               }
               ListEmptyComponent={
                 !isHistoryLoading ? (
-                  <View className="items-center justify-center py-12">
-                    <Text className="text-slate-400 text-sm text-center font-medium">
-                      No transfers found. Completed transfers will appear here.
+                  <View className="items-center justify-center py-16">
+                    <View className="w-16 h-16 rounded-3xl bg-slate-100 dark:bg-slate-900 items-center justify-center mb-3">
+                      <Ionicons name="receipt-outline" size={28} color="#94A3B8" />
+                    </View>
+                    <Text className="text-slate-900 dark:text-white text-base font-bold mb-1">
+                      No Transfers Yet
+                    </Text>
+                    <Text className="text-slate-400 text-xs text-center font-medium max-w-xs">
+                      Executed transfers and settlements will be listed here chronologically.
                     </Text>
                   </View>
                 ) : undefined
@@ -317,16 +363,18 @@ export default function TransferScreen() {
           onRequestClose={() => setIsRecipientPickerVisible(false)}
         >
           <View className="flex-1 bg-black/75 justify-end sm:justify-center sm:items-center sm:p-4">
-            <View className="w-full sm:max-w-md bg-slate-900 border-t sm:border border-slate-800 rounded-t-3xl sm:rounded-3xl p-6 max-h-[80%] shadow-2xl">
+            <View className="w-full sm:max-w-md bg-white dark:bg-slate-900 border-t sm:border border-slate-200 dark:border-slate-800 rounded-t-[32px] sm:rounded-3xl p-6 max-h-[80%] shadow-2xl">
+              <View className="w-12 h-1.5 bg-slate-300 dark:bg-slate-700 rounded-full self-center mb-5 sm:hidden" />
+
               <View className="flex-row justify-between items-center mb-4">
-                <Text className="text-white text-lg font-bold tracking-tight">
+                <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight">
                   Select Recipient
                 </Text>
                 <TouchableOpacity
                   onPress={() => setIsRecipientPickerVisible(false)}
-                  className="w-8 h-8 rounded-full bg-slate-800 items-center justify-center active:bg-slate-700"
+                  className="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center active:opacity-60"
                 >
-                  <Text className="text-slate-400 text-sm font-bold">✕</Text>
+                  <Ionicons name="close" size={18} color="#64748B" />
                 </TouchableOpacity>
               </View>
 
@@ -344,7 +392,7 @@ export default function TransferScreen() {
                   />
                 )}
                 ListEmptyComponent={
-                  <View className="py-8 items-center">
+                  <View className="py-10 items-center">
                     <Text className="text-slate-400 text-xs font-medium text-center">
                       No saved beneficiaries. Please add one first from the Beneficiaries tab.
                     </Text>
@@ -376,14 +424,14 @@ export default function TransferScreen() {
           }}
         >
           <View className="flex-1 bg-black/85 justify-center items-center p-5">
-            <View className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
+            <View className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
               {executeMutation.isPending ? (
                 <View className="items-center py-10">
                   <ActivityIndicator size="large" color="#6366F1" className="mb-4" />
-                  <Text className="text-white text-lg font-bold mb-1">
+                  <Text className="text-slate-900 dark:text-white text-lg font-black mb-1">
                     Executing Transfer...
                   </Text>
-                  <Text className="text-slate-400 text-xs text-center font-medium">
+                  <Text className="text-slate-500 dark:text-slate-400 text-xs text-center font-medium">
                     Securing atomic double-entry ledger settlement and idempotency lock.
                   </Text>
                 </View>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { BeneficiaryDto } from '../../types/beneficiary.types';
 
 interface BeneficiaryCardProps {
@@ -23,8 +24,8 @@ export const BeneficiaryCard: React.FC<BeneficiaryCardProps> = ({
       onPress={() => onPress && onPress(beneficiary)}
       className={`rounded-2xl p-4 mb-3 border flex-row items-center justify-between active:scale-[0.99] transition-all shadow-sm dark:shadow-none ${
         isSelected
-          ? 'bg-indigo-600/10 border-indigo-500 shadow-md shadow-indigo-600/20'
-          : 'bg-white dark:bg-slate-900/80 border-slate-200 dark:border-slate-800'
+          ? 'bg-indigo-50/80 dark:bg-indigo-950/40 border-indigo-500 shadow-md shadow-indigo-600/15'
+          : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
       }`}
     >
       <View className="flex-row items-center flex-1 mr-3">
@@ -32,8 +33,8 @@ export const BeneficiaryCard: React.FC<BeneficiaryCardProps> = ({
         <View
           className={`w-11 h-11 rounded-2xl items-center justify-center mr-3.5 border ${
             isPeer
-              ? 'bg-emerald-500/15 border-emerald-500/30'
-              : 'bg-indigo-500/15 border-indigo-500/30'
+              ? 'bg-emerald-500/10 dark:bg-emerald-500/20 border-emerald-500/30'
+              : 'bg-indigo-500/10 dark:bg-indigo-500/20 border-indigo-500/30'
           }`}
         >
           <Text
@@ -49,7 +50,7 @@ export const BeneficiaryCard: React.FC<BeneficiaryCardProps> = ({
         <View className="flex-1">
           <View className="flex-row items-center">
             <Text
-              className="text-slate-900 dark:text-white text-base font-bold tracking-tight mr-2"
+              className="text-slate-900 dark:text-white text-base font-extrabold tracking-tight mr-2"
               numberOfLines={1}
             >
               {beneficiary.name}
@@ -74,14 +75,14 @@ export const BeneficiaryCard: React.FC<BeneficiaryCardProps> = ({
           <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium" numberOfLines={1}>
             {isPeer
               ? beneficiary.accountIdentifier
-              : `${beneficiary.bankName || 'Bank'} • ${beneficiary.accountIdentifier}`}
+              : `${beneficiary.bankName || 'Bank Wire'} • ${beneficiary.accountIdentifier}`}
           </Text>
         </View>
       </View>
 
       {/* Currency Badge */}
-      <View className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-2.5 py-1 rounded-xl">
-        <Text className="text-slate-700 dark:text-slate-300 text-xs font-bold">
+      <View className="bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1 rounded-xl">
+        <Text className="text-slate-800 dark:text-slate-200 text-xs font-black">
           {beneficiary.currency}
         </Text>
       </View>

@@ -1,5 +1,6 @@
 import React from 'react';
 import { View, Text, TouchableOpacity } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { KycTier, KycStatus, KycDocumentType } from '../../types/kyc.types';
 
 export interface KycTierCardProps {
@@ -21,21 +22,36 @@ export function KycTierCard({
 
   return (
     <View
-      className={`rounded-3xl p-5 border mb-5 shadow-sm dark:shadow-lg ${
+      className={`rounded-3xl p-5 sm:p-6 border mb-5 shadow-sm dark:shadow-none ${
         isVerified
-          ? 'bg-white dark:bg-slate-900/90 border-emerald-500/30'
-          : 'bg-white dark:bg-slate-900/90 border-amber-500/30'
+          ? 'bg-white dark:bg-slate-900 border-emerald-500/30'
+          : 'bg-white dark:bg-slate-900 border-amber-500/30'
       }`}
     >
       {/* Tier Header & Badge */}
       <View className="flex-row justify-between items-center mb-3">
-        <View>
-          <Text className="text-slate-500 dark:text-slate-400 text-[11px] font-bold uppercase tracking-wider">
-            Account Verification
-          </Text>
-          <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight mt-0.5">
-            {isVerified ? 'Tier 2 (Verified)' : 'Tier 1 (Unverified)'}
-          </Text>
+        <View className="flex-row items-center flex-1 mr-2">
+          <View
+            className={`w-11 h-11 rounded-2xl items-center justify-center mr-3 border ${
+              isVerified
+                ? 'bg-emerald-500/10 border-emerald-500/25'
+                : 'bg-amber-500/10 border-amber-500/25'
+            }`}
+          >
+            <Ionicons
+              name={isVerified ? 'shield-checkmark' : 'shield-outline'}
+              size={22}
+              color={isVerified ? '#10B981' : '#F59E0B'}
+            />
+          </View>
+          <View>
+            <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
+              Verification Level
+            </Text>
+            <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight mt-0.5">
+              {isVerified ? 'Tier 2 (Verified)' : 'Tier 1 (Unverified)'}
+            </Text>
+          </View>
         </View>
 
         <View
@@ -50,7 +66,7 @@ export function KycTierCard({
               isVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
             }`}
           >
-            {isVerified ? '✓ VERIFIED' : '⚠ UNVERIFIED'}
+            {isVerified ? '✓ Verified' : '⚠ Limited'}
           </Text>
         </View>
       </View>
@@ -58,16 +74,19 @@ export function KycTierCard({
       {/* Description */}
       <Text className="text-slate-600 dark:text-slate-300 text-xs leading-relaxed mb-4 font-medium">
         {isVerified
-          ? 'Your identity has been verified. You have access to expanded daily transfer and exchange limits up to $10,000 USD.'
+          ? 'Your legal identity is verified. You have access to expanded daily transfer and exchange limits up to $10,000 USD.'
           : 'Complete simulated government ID verification to increase your daily transaction limits from $1,000 to $10,000 USD.'}
       </Text>
 
       {/* Verified Document Info or Upgrade Button */}
       {isVerified ? (
-        <View className="bg-slate-50 dark:bg-slate-950/80 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 flex-row justify-between items-center">
-          <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
-            Document: <Text className="text-slate-800 dark:text-slate-200 font-bold">{documentType || 'PASSPORT'}</Text>
-          </Text>
+        <View className="bg-slate-50 dark:bg-slate-950/80 px-4 py-3 rounded-2xl border border-slate-200 dark:border-slate-800 flex-row justify-between items-center">
+          <View className="flex-row items-center">
+            <Ionicons name="document-text-outline" size={16} color="#6366F1" style={{ marginRight: 6 }} />
+            <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
+              Document: <Text className="text-slate-900 dark:text-slate-100 font-bold">{documentType || 'PASSPORT'}</Text>
+            </Text>
+          </View>
           <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
             Ref: <Text className="text-indigo-600 dark:text-indigo-400 font-mono font-bold">{documentRefMasked || '****'}</Text>
           </Text>
@@ -77,10 +96,11 @@ export function KycTierCard({
           accessibilityRole="button"
           accessibilityLabel="Verify identity to upgrade limits"
           onPress={onOpenVerification}
-          className="bg-indigo-600 active:bg-indigo-700 py-3 rounded-xl items-center shadow-md shadow-indigo-600/30"
+          className="bg-indigo-600 active:bg-indigo-700 py-3.5 rounded-2xl items-center shadow-md shadow-indigo-600/30 flex-row justify-center"
         >
-          <Text className="text-white text-xs font-bold tracking-wide">
-            Verify Identity (Upgrade Limits)
+          <Ionicons name="shield-checkmark" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+          <Text className="text-white text-xs font-extrabold tracking-wide">
+            Verify Identity (Upgrade to $10,000/day)
           </Text>
         </TouchableOpacity>
       )}
