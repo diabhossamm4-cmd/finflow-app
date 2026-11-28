@@ -1,4 +1,4 @@
-import { Global, Module } from '@nestjs/common';
+import { Global, Module, OnApplicationShutdown, Inject } from '@nestjs/common';
 import pg from 'pg';
 import { PostgresLedgerService } from '../ledger/postgres-ledger.service.js';
 import { AuditService } from '../common/audit/audit.service.js';
@@ -37,4 +37,14 @@ export const PG_POOL = 'PG_POOL';
   ],
   exports: [PG_POOL, PostgresLedgerService, AuditService]
 })
-export class DatabaseModule {}
+export class DatabaseModule implements OnApplicationShutdown {
+  constructor(@Inject(PG_POOL) private readonly pool: pg.Pool) {}
+
+  async onApplicationShutdown() {
+    try {
+      await this.pool.end();
+    } catch {
+      // Ignore cleanup error on shutdown
+    }
+  }
+}

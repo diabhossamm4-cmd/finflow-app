@@ -542,4 +542,3 @@ test('Production Hook Integration 6: Anti-Regression Guard verifies hooks invoke
     FinancialRecoveryStorage.resetForTesting();
   }
 });
-

@@ -6,7 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
 import { queryClient } from '../src/config/query-client';
-import { asyncStoragePersister } from '../src/config/query-persister';
+import { asyncStoragePersister, CACHE_BUSTER_VERSION } from '../src/config/query-persister';
 import { RootErrorBoundary } from '../src/components/common/RootErrorBoundary';
 import { useAuthStore } from '../src/stores/auth-store';
 import { usePreferencesStore } from '../src/stores/preferences-store';
@@ -50,7 +50,7 @@ try {
   }
 }
 
-const CACHE_BUSTER = 'finflow-v1.0.0';
+const CACHE_BUSTER = CACHE_BUSTER_VERSION;
 
 export default function RootLayout() {
   const { colorScheme, setColorScheme } = useColorScheme();

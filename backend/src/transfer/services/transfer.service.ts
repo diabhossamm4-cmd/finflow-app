@@ -544,6 +544,25 @@ export class TransferService {
         // Ignore secondary idempotency cleanup errors
       }
 
+      // Record Transfer Failed notification for sender on business validation / limit failures
+      if (err.statusCode === 422 || err.message?.includes('INSUFFICIENT_FUNDS') || err.message?.includes('LIMIT_EXCEEDED')) {
+        const formattedAmount = `${amountCents / 100n}.${(amountCents % 100n).toString().padStart(2, '0')}`;
+        const failureReason = err.message === 'INSUFFICIENT_FUNDS'
+          ? 'Insufficient balance to complete the transfer'
+          : (err.message || 'Transaction limit exceeded');
+        this.pool.query(
+          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+           VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Transfer Failed', $3, $4, false, NOW())
+           ON CONFLICT (user_id, event_key) DO NOTHING;`,
+          [
+            senderUserId,
+            `transfer_failed_${cleanIdempotencyKey}`,
+            `Transfer of ${formattedAmount} ${currency} to ${beneficiary.name} failed: ${failureReason}.`,
+            JSON.stringify({ currency, amountCents: amountCents.toString(), beneficiaryName: beneficiary.name, reason: failureReason })
+          ]
+        ).catch(() => {});
+      }
+
       throw err;
     } finally {
       client.release();

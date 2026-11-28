@@ -367,7 +367,6 @@ model Notification {
   @@index([userId, read])
   @@map("notifications")
 }
-
 model EmailVerificationChallenge {
   id         String   @id @default(uuid()) @db.Uuid
   userId     String   @map("user_id") @db.Uuid
@@ -403,4 +402,3 @@ model Notification {
   @@index([userId, read])
   @@map("notifications")
 }
-

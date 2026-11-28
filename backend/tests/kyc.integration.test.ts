@@ -713,3 +713,41 @@ test('Real PostgreSQL: 16. CROSS-OPERATION CONCURRENCY: Simultaneous Transfer, E
   assert.equal(finalStatus.limits.USD.currentDailyUsageCents, '90000');
   assert.equal(finalStatus.limits.USD.remainingDailyCents, '10000'); // $100.00 remaining
 });
+
+test('Real PostgreSQL: 9. KYC Submission and Rejection generate in-app notifications', async () => {
+  const ts = Date.now();
+  const regUser = await authService.register({
+    fullName: 'Donna Noble',
+    email: `donna_${ts}@finflow.local`,
+    password: 'Password123!',
+    pin: '9876'
+  });
+  const userId = regUser.user.id;
+  const userReq = { user: { sub: userId }, headers: {} };
+
+  // 1. Submit KYC -> should be VERIFIED and create notification
+  const submitRes = await kycController.submitKyc(
+    {
+      documentType: 'PASSPORT',
+      documentNumber: 'A12345678'
+    },
+    userReq
+  );
+  assert.equal(submitRes.status, 'VERIFIED');
+
+  const notifRes = await pool.query(
+    `SELECT * FROM notifications WHERE user_id = $1 AND title = 'KYC Verification Approved';`,
+    [userId]
+  );
+  assert.equal(notifRes.rows.length, 1, 'KYC Verification Approved notification must be created');
+
+  // 2. Admin reject status -> creates KYC Verification Rejected notification
+  await kycService.adminUpdateStatus(userId, 'REJECTED', 'Document scan was blurry');
+
+  const rejectNotifRes = await pool.query(
+    `SELECT * FROM notifications WHERE user_id = $1 AND title = 'KYC Verification Rejected';`,
+    [userId]
+  );
+  assert.equal(rejectNotifRes.rows.length, 1, 'KYC Verification Rejected notification must be created');
+  assert.ok(rejectNotifRes.rows[0].message.includes('blurry'));
+});

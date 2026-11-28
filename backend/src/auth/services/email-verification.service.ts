@@ -14,94 +14,139 @@ export class EmailVerificationService {
 
   /**
    * Requests a single-use 6-digit email verification challenge.
+   * Atomically locks the user record to serialize concurrent requests,
+   * enforces 60s cooldown and 5/15m window limits, and creates in-app notification
+   * for local/simulated account delivery.
    */
   async requestVerification(userId: string): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
-    const userRes = await this.pool.query(
-      `SELECT id, email, email_verified FROM users WHERE id = $1;`,
-      [userId]
-    );
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN;');
 
-    if (userRes.rows.length === 0) {
-      const err: any = new Error('NOT_FOUND: User not found');
-      err.statusCode = 404;
-      throw err;
-    }
+      // 1. Serialize requests per user account via row lock
+      const userRes = await client.query(
+        `SELECT id, email, email_verified FROM users WHERE id = $1 FOR UPDATE;`,
+        [userId]
+      );
 
-    const user = userRes.rows[0];
-    if (user.email_verified) {
-      return {
-        success: true,
-        message: 'Email is already verified',
-        expiresInSeconds: 0
-      };
-    }
+      if (userRes.rows.length === 0) {
+        const err: any = new Error('NOT_FOUND: User not found');
+        err.statusCode = 404;
+        throw err;
+      }
 
-    // 1. Cooldown Check: Enforce minimum 60 seconds between resend requests
-    const recentRes = await this.pool.query(
-      `SELECT created_at FROM email_verification_challenges
-       WHERE user_id = $1
-       ORDER BY created_at DESC
-       LIMIT 1;`,
-      [userId]
-    );
-    if (recentRes.rows.length > 0) {
-      const lastCreated = new Date(recentRes.rows[0].created_at).getTime();
-      const now = Date.now();
-      const elapsedMs = now - lastCreated;
-      if (elapsedMs < 60 * 1000) {
-        const remainingSec = Math.ceil((60 * 1000 - elapsedMs) / 1000);
-        const err: any = new Error(`TOO_MANY_REQUESTS: Please wait ${remainingSec}s before requesting a new verification code.`);
+      const user = userRes.rows[0];
+      if (user.email_verified) {
+        await client.query('ROLLBACK;');
+        return {
+          success: true,
+          message: 'Email is already verified',
+          expiresInSeconds: 0
+        };
+      }
+
+      // 2. Cooldown Check: Enforce minimum 60 seconds between resend requests (within the locked transaction)
+      const recentRes = await client.query(
+        `SELECT created_at FROM email_verification_challenges
+         WHERE user_id = $1
+         ORDER BY created_at DESC
+         LIMIT 1;`,
+        [userId]
+      );
+      if (recentRes.rows.length > 0) {
+        const lastCreated = new Date(recentRes.rows[0].created_at).getTime();
+        const now = Date.now();
+        const elapsedMs = now - lastCreated;
+        if (elapsedMs < 60 * 1000) {
+          const remainingSec = Math.ceil((60 * 1000 - elapsedMs) / 1000);
+          const err: any = new Error(`TOO_MANY_REQUESTS: Please wait ${remainingSec}s before requesting a new verification code.`);
+          err.statusCode = 429;
+          throw err;
+        }
+      }
+
+      // 3. Sliding Window Rate Limit: Max 5 verification requests per 15 minutes
+      const windowRes = await client.query(
+        `SELECT COUNT(*)::int as count FROM email_verification_challenges
+         WHERE user_id = $1 AND created_at > NOW() - INTERVAL '15 minutes';`,
+        [userId]
+      );
+      if (windowRes.rows[0]?.count >= 5) {
+        const err: any = new Error('TOO_MANY_REQUESTS: Maximum verification code requests reached for this window. Please wait 15 minutes.');
         err.statusCode = 429;
         throw err;
       }
-    }
 
-    // 2. Sliding Window Rate Limit: Max 5 verification requests per 15 minutes
-    const windowRes = await this.pool.query(
-      `SELECT COUNT(*)::int as count FROM email_verification_challenges
-       WHERE user_id = $1 AND created_at > NOW() - INTERVAL '15 minutes';`,
-      [userId]
-    );
-    if (windowRes.rows[0]?.count >= 5) {
-      const err: any = new Error('TOO_MANY_REQUESTS: Maximum verification code requests reached for this window. Please wait 15 minutes.');
-      err.statusCode = 429;
+      // 4. Invalidate any existing unconsumed challenges for this user
+      await client.query(
+        `UPDATE email_verification_challenges
+         SET used = true
+         WHERE user_id = $1 AND used = false;`,
+        [userId]
+      );
+
+      // 5. Generate cryptographic 6-digit numeric code
+      const rawCode = crypto.randomInt(100000, 999999).toString();
+      const tokenHash = crypto.createHash('sha256').update(rawCode).digest('hex');
+      const expiresInSeconds = 900; // 15 minutes TTL
+
+      const challengeRes = await client.query(
+        `INSERT INTO email_verification_challenges (id, user_id, token_hash, attempts, expires_at, used, created_at)
+         VALUES (gen_random_uuid(), $1, $2, 0, NOW() + INTERVAL '15 minutes', false, NOW())
+         RETURNING id;`,
+        [userId, tokenHash]
+      );
+      const challengeId = challengeRes.rows[0].id;
+
+      // 6. Local delivery for simulated/dev accounts: In-App notification
+      await client.query(
+        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+         VALUES (
+           gen_random_uuid(),
+           $1,
+           $2,
+           'SECURITY',
+           'Email Verification Code',
+           $3,
+           $4,
+           false,
+           NOW()
+         )
+         ON CONFLICT (user_id, event_key) DO NOTHING;`,
+        [
+          userId,
+          `email_code_${challengeId}`,
+          `Your FinFlow verification code is ${rawCode}. Valid for 15 minutes.`,
+          JSON.stringify({ challengeId, code: rawCode, channel: 'simulated_delivery' })
+        ]
+      );
+
+      // 7. Audit log (inside transaction)
+      await this.auditService.log(
+        {
+          userId,
+          action: 'EMAIL_VERIFICATION_REQUESTED',
+          payload: { email: user.email, challengeId }
+        },
+        client
+      );
+
+      await client.query('COMMIT;');
+
+      // 8. Dispatch via delivery adapter
+      await this.emailAdapter.sendVerificationEmail(user.email, rawCode);
+
+      return {
+        success: true,
+        message: 'Verification challenge dispatched',
+        expiresInSeconds
+      };
+    } catch (err) {
+      try { await client.query('ROLLBACK;'); } catch {}
       throw err;
+    } finally {
+      client.release();
     }
-
-    // Invalidate any existing unconsumed challenges for this user
-    await this.pool.query(
-      `UPDATE email_verification_challenges
-       SET used = true
-       WHERE user_id = $1 AND used = false;`,
-      [userId]
-    );
-
-    // Generate cryptographic 6-digit numeric code
-    const rawCode = crypto.randomInt(100000, 999999).toString();
-    const tokenHash = crypto.createHash('sha256').update(rawCode).digest('hex');
-    const expiresInSeconds = 900; // 15 minutes TTL
-
-    await this.pool.query(
-      `INSERT INTO email_verification_challenges (id, user_id, token_hash, attempts, expires_at, used, created_at)
-       VALUES (gen_random_uuid(), $1, $2, 0, NOW() + INTERVAL '15 minutes', false, NOW());`,
-      [userId, tokenHash]
-    );
-
-    // Dispatch via delivery adapter
-    await this.emailAdapter.sendVerificationEmail(user.email, rawCode);
-
-    // Audit log
-    await this.auditService.log({
-      userId,
-      action: 'EMAIL_VERIFICATION_REQUESTED',
-      payload: { email: user.email }
-    });
-
-    return {
-      success: true,
-      message: 'Verification challenge dispatched',
-      expiresInSeconds
-    };
   }
 
   /**

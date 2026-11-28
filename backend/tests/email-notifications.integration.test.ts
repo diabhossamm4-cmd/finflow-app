@@ -245,3 +245,50 @@ test('Milestone 3: 2. Persistent In-App Notifications with deduplication and IDO
   assert.equal(aliceListFinal.unreadCount, 0);
   assert.equal(aliceListFinal.notifications.every((n) => n.read === true), true);
 });
+
+test('Milestone 3: 3. Concurrent verification requests are serialized atomically per-account & deliver in-app notification', async () => {
+  const ts = Date.now();
+  const email = `concur_user_${ts}@finflow.local`;
+
+  const regRes = await authService.register({
+    fullName: 'Rory Williams',
+    email,
+    password: 'StrongPassword123!',
+    pin: '1234'
+  });
+  const userId = regRes.user.id;
+  const userReq = { user: { sub: userId } };
+
+  // 1. Dispatch 3 concurrent requests simultaneously for the same user
+  const results = await Promise.allSettled([
+    authController.requestVerification(userReq),
+    authController.requestVerification(userReq),
+    authController.requestVerification(userReq)
+  ]);
+
+  const fulfilled = results.filter((r) => r.status === 'fulfilled') as PromiseFulfilledResult<any>[];
+  const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+
+  // Exactly ONE request must succeed; the other concurrent attempts must be rejected with 429
+  assert.equal(fulfilled.length, 1, 'Exactly one concurrent verification request must succeed');
+  assert.equal(rejected.length, 2, 'Concurrent requests must be blocked with 429');
+  for (const rej of rejected) {
+    assert.equal(rej.reason.statusCode, 429, 'Rejected concurrent request must be HTTP 429');
+    assert.ok(rej.reason.message.includes('Please wait'), 'Rate limit message required');
+  }
+
+  // 2. Verify in-app dev delivery: Mobile user receives code via notifications table
+  const notifList = await notificationsController.list(userReq);
+  const codeNotif = notifList.notifications.find((n) => n.title === 'Email Verification Code');
+  assert.ok(codeNotif, 'In-app notification for verification code must be delivered to mobile user');
+  assert.ok(codeNotif.message.includes('Your FinFlow verification code is'));
+  assert.ok(codeNotif.metadata && (codeNotif.metadata as any).code, 'Metadata should contain code for dev delivery');
+
+  const deliveredCode = (codeNotif.metadata as any).code;
+  assert.match(deliveredCode, /^\d{6}$/, 'Delivered code must be 6 digits');
+
+  // 3. User submits the delivered code from notification -> verification succeeds
+  const verifyRes = await authController.verifyEmail(userReq, { code: deliveredCode });
+  assert.equal(verifyRes.success, true);
+  assert.equal(verifyRes.emailVerified, true);
+});

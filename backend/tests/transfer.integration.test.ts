@@ -342,6 +342,14 @@ test('Real PostgreSQL: 8. Insufficient funds fails with 422 and does NOT alter b
 
   const postBalanceRes = await pool.query('SELECT amount_cents FROM wallet_balances WHERE wallet_id = $1 AND currency = $2;', [aliceWalletId, 'USD']);
   assert.equal(postBalanceRes.rows[0].amount_cents, prevAmount);
+
+  // Verify Transfer Failed notification was created for Alice
+  const notifRes = await pool.query(
+    `SELECT * FROM notifications WHERE user_id = $1 AND title = 'Transfer Failed' ORDER BY created_at DESC LIMIT 1;`,
+    [alice.id]
+  );
+  assert.equal(notifRes.rows.length, 1, 'Transfer Failed notification must be created');
+  assert.ok(notifRes.rows[0].message.includes('Insufficient balance'));
 });
 
 test('Real PostgreSQL: 9. Self-transfer is strictly rejected with 400 Bad Request', async () => {

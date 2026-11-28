@@ -46,17 +46,22 @@ test.before(async () => {
   pool = new pg.Pool(DB_CONFIG);
   ledgerService = new PostgresLedgerService(pool);
 
-  // Apply real migration script if tables do not exist
-  const migrationPath = path.resolve(__dirname, '../prisma/migrations/20261122_initial_schema/migration.sql');
-  const migrationSql = fs.readFileSync(migrationPath, 'utf-8');
-
+  // Apply all real migration scripts in timestamp order if tables do not exist
+  const migrationsDir = path.resolve(__dirname, '../prisma/migrations');
   const client = await pool.connect();
   try {
     const tableCheck = await client.query("SELECT 1 FROM information_schema.tables WHERE table_name = 'users';");
     if (tableCheck.rows.length === 0) {
-      await client.query(migrationSql);
+      const dirs = fs.readdirSync(migrationsDir).sort();
+      for (const dir of dirs) {
+        const sqlFile = path.join(migrationsDir, dir, 'migration.sql');
+        if (fs.existsSync(sqlFile)) {
+          const sql = fs.readFileSync(sqlFile, 'utf-8');
+          await client.query(sql);
+        }
+      }
     }
-  } catch (migrationErr) {
+  } catch (migrationErr: any) {
     if (!migrationErr.message.includes('already exists')) {
       console.warn(`[Migration Notice]: ${migrationErr.message}`);
     }
