@@ -19,6 +19,7 @@ import { useKycStatusQuery } from '../../src/hooks/use-kyc';
 import { KycTierCard } from '../../src/components/kyc/KycTierCard';
 import { KycLimitGauge } from '../../src/components/kyc/KycLimitGauge';
 import { KycDocumentModal } from '../../src/components/kyc/KycDocumentModal';
+import { EmailVerificationModal } from '../../src/components/profile/EmailVerificationModal';
 import { CurrencyCode } from '../../src/types/money.types';
 import { formatMinorUnits } from '../../src/utils/money';
 
@@ -40,6 +41,7 @@ export default function ProfileScreen() {
   const isDark = colorScheme ? colorScheme === 'dark' : theme !== 'light';
 
   const [isVerificationModalVisible, setIsVerificationModalVisible] = useState(false);
+  const [isEmailModalVisible, setIsEmailModalVisible] = useState(false);
   const [selectedLimitCurrency, setSelectedLimitCurrency] = useState<CurrencyCode>(activeCurrency || 'USD');
 
   const {
@@ -141,9 +143,25 @@ export default function ProfileScreen() {
               <Text className="text-slate-900 dark:text-white text-lg font-black tracking-tight" numberOfLines={1}>
                 {user?.fullName || 'FinFlow User'}
               </Text>
-              <Text className="text-slate-500 dark:text-slate-400 text-xs mt-0.5 font-medium" numberOfLines={1}>
-                {user?.email}
-              </Text>
+              <View className="flex-row items-center mt-0.5">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium mr-2" numberOfLines={1}>
+                  {user?.email}
+                </Text>
+                {user?.emailVerified ? (
+                  <View className="flex-row items-center bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
+                    <Ionicons name="checkmark-circle" size={12} color="#10B981" />
+                    <Text className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 ml-1">Verified</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    onPress={() => setIsEmailModalVisible(true)}
+                    className="flex-row items-center bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full"
+                  >
+                    <Ionicons name="mail-unread" size={12} color="#F59E0B" />
+                    <Text className="text-[10px] font-bold text-amber-600 dark:text-amber-400 ml-1">Verify</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
             </View>
 
             {/* Quick Dark/Light Toggle Button */}
@@ -418,6 +436,13 @@ export default function ProfileScreen() {
         visible={isVerificationModalVisible}
         onClose={() => setIsVerificationModalVisible(false)}
         onSuccess={() => refetchKyc()}
+      />
+
+      {/* Email Verification Modal */}
+      <EmailVerificationModal
+        visible={isEmailModalVisible}
+        onClose={() => setIsEmailModalVisible(false)}
+        userEmail={user?.email}
       />
     </SafeAreaView>
   );

@@ -13,8 +13,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAuthStore } from '../../src/stores/auth-store';
 import { usePreferencesStore } from '../../src/stores/preferences-store';
 import { useWalletQuery } from '../../src/hooks/use-wallet';
+import { useTransactionsQuery } from '../../src/hooks/use-transactions';
+import { useNotificationsQuery } from '../../src/hooks/use-notifications';
 import { BalanceCard } from '../../src/components/wallet/BalanceCard';
 import { AddMoneyModal } from '../../src/components/wallet/AddMoneyModal';
+import { TransactionCard } from '../../src/components/transactions/TransactionCard';
 import { Button } from '../../src/components/common/Button';
 
 const SUPPORTED_CURRENCIES = ['USD', 'EUR', 'GBP', 'EGP'];
@@ -36,6 +39,22 @@ export default function DashboardScreen() {
     refetch,
     isRefetching
   } = useWalletQuery();
+
+  // Unified Transactions feed (recent 5 activity items)
+  const {
+    data: txData,
+    isLoading: isTxLoading,
+    refetch: refetchTransactions
+  } = useTransactionsQuery({ limit: 5 });
+
+  // Notifications feed for badge
+  const {
+    data: notifData,
+    refetch: refetchNotifications
+  } = useNotificationsQuery({ limit: 1 });
+
+  const unreadNotifCount = notifData?.unreadCount || 0;
+  const recentTransactions = txData?.transactions || [];
 
   const openDeposit = (currency = 'USD') => {
     setSelectedCurrencyForDeposit(currency);
@@ -79,13 +98,17 @@ export default function DashboardScreen() {
         refreshControl={
           <RefreshControl
             refreshing={isRefetching}
-            onRefresh={() => { refetch(); }}
+            onRefresh={() => {
+              refetch();
+              refetchTransactions();
+              refetchNotifications();
+            }}
             tintColor="#6366F1"
             colors={['#6366F1']}
           />
         }
       >
-        {/* Top Header: Profile Avatar, Welcome, and KYC Pill */}
+        {/* Top Header: Profile Avatar, Welcome, Bell, and KYC Pill */}
         <View className="flex-row justify-between items-center mb-6 pt-1">
           <View className="flex-row items-center flex-1 mr-3">
             <TouchableOpacity
@@ -112,31 +135,50 @@ export default function DashboardScreen() {
             </View>
           </View>
 
-          {/* KYC Status Pill */}
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel="View KYC verification status"
-            onPress={() => router.push('/(tabs)/profile')}
-            className={`flex-row items-center px-3 py-1.5 rounded-full border ${
-              isVerified
-                ? 'bg-emerald-500/10 border-emerald-500/30'
-                : 'bg-amber-500/10 border-amber-500/30'
-            }`}
-          >
-            <Ionicons
-              name={isVerified ? 'shield-checkmark' : 'alert-circle'}
-              size={14}
-              color={isVerified ? '#10B981' : '#F59E0B'}
-              style={{ marginRight: 4 }}
-            />
-            <Text
-              className={`text-xs font-black uppercase ${
-                isVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+          <View className="flex-row items-center">
+            {/* Notification Bell */}
+            <TouchableOpacity
+              onPress={() => router.push('/(protected)/notifications')}
+              accessibilityRole="button"
+              accessibilityLabel="View notifications"
+              className="w-9 h-9 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 items-center justify-center mr-2 shadow-sm relative active:opacity-75"
+            >
+              <Ionicons name="notifications-outline" size={17} color="#6366F1" />
+              {unreadNotifCount > 0 && (
+                <View className="absolute -top-1 -right-1 bg-rose-500 rounded-full min-w-[16px] h-4 items-center justify-center px-1">
+                  <Text className="text-white text-[9px] font-black">
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            {/* KYC Status Pill */}
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="View KYC verification status"
+              onPress={() => router.push('/(tabs)/profile')}
+              className={`flex-row items-center px-3 py-1.5 rounded-full border ${
+                isVerified
+                  ? 'bg-emerald-500/10 border-emerald-500/30'
+                  : 'bg-amber-500/10 border-amber-500/30'
               }`}
             >
-              {isVerified ? 'Verified' : 'Tier 1'}
-            </Text>
-          </TouchableOpacity>
+              <Ionicons
+                name={isVerified ? 'shield-checkmark' : 'alert-circle'}
+                size={14}
+                color={isVerified ? '#10B981' : '#F59E0B'}
+                style={{ marginRight: 4 }}
+              />
+              <Text
+                className={`text-xs font-black uppercase ${
+                  isVerified ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-600 dark:text-amber-400'
+                }`}
+              >
+                {isVerified ? 'Verified' : 'Tier 1'}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Upgrade Limits Banner if Unverified */}
@@ -298,6 +340,52 @@ export default function DashboardScreen() {
                   onAddMoney={() => openDeposit(bal.currency)}
                 />
               ))}
+            </View>
+
+            {/* Recent Activity Section */}
+            <View className="mt-8 mb-4">
+              <View className="flex-row justify-between items-center mb-3 px-1">
+                <Text className="text-slate-900 dark:text-white text-base font-extrabold tracking-tight">
+                  Recent Activity
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel="See all transactions"
+                  onPress={() => router.push('/(protected)/transactions' as any)}
+                  className="flex-row items-center py-1 px-2 -mr-2 active:opacity-70"
+                >
+                  <Text className="text-indigo-600 dark:text-indigo-400 text-xs font-bold mr-1">
+                    See All
+                  </Text>
+                  <Ionicons name="chevron-forward" size={14} color="#6366F1" />
+                </TouchableOpacity>
+              </View>
+
+              {isTxLoading ? (
+                <View className="py-6 items-center">
+                  <ActivityIndicator size="small" color="#6366F1" />
+                </View>
+              ) : recentTransactions.length === 0 ? (
+                <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 items-center">
+                  <View className="w-10 h-10 rounded-full bg-slate-100 dark:bg-slate-800 items-center justify-center mb-2">
+                    <Ionicons name="receipt-outline" size={20} color="#94A3B8" />
+                  </View>
+                  <Text className="text-slate-700 dark:text-slate-200 text-xs font-bold mb-1">
+                    No transactions yet
+                  </Text>
+                  <Text className="text-slate-400 text-[11px] text-center">
+                    Add money or make your first transfer to see activity here.
+                  </Text>
+                </View>
+              ) : (
+                recentTransactions.map((tx) => (
+                  <TransactionCard
+                    key={tx.id}
+                    transaction={tx}
+                    onPress={() => router.push(`/(protected)/transactions/${tx.id}` as any)}
+                  />
+                ))
+              )}
             </View>
           </>
         )}

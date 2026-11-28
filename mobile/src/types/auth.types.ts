@@ -7,6 +7,8 @@ export interface UserProfile {
   fullName: string;
   pinSet?: boolean;
   kycStatus?: 'NOT_STARTED' | 'PENDING' | 'VERIFIED' | 'REJECTED';
+  emailVerified?: boolean;
+  email_verified?: boolean;
   createdAt?: string;
   updatedAt?: string;
 }
