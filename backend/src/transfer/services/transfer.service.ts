@@ -485,6 +485,34 @@ export class TransferService {
 
       await client.query('COMMIT;');
 
+      // 11j. Post-Commit In-App Notifications (Outbound and Inbound)
+      const formattedAmount = `${amountCents / 100n}.${(amountCents % 100n).toString().padStart(2, '0')}`;
+      this.pool.query(
+        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+         VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Transfer Sent', $3, $4, false, NOW())
+         ON CONFLICT (user_id, event_key) DO NOTHING;`,
+        [
+          senderUserId,
+          `transfer_out_${transferId}`,
+          `Sent ${formattedAmount} ${currency} to ${beneficiary.name}.`,
+          JSON.stringify({ transferId, currency, amountCents: amountCents.toString(), beneficiaryName: beneficiary.name })
+        ]
+      ).catch(() => {});
+
+      if (isInternal && receiverUserId) {
+        this.pool.query(
+          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+           VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Money Received', $3, $4, false, NOW())
+           ON CONFLICT (user_id, event_key) DO NOTHING;`,
+          [
+            receiverUserId,
+            `transfer_in_${transferId}`,
+            `Received ${formattedAmount} ${currency} from FinFlow transfer.`,
+            JSON.stringify({ transferId, currency, amountCents: amountCents.toString(), senderUserId })
+          ]
+        ).catch(() => {});
+      }
+
       this.logger.log(
         `Transfer ${transferId} executed successfully: ${amountCents} ${currency} (+ ${feeCents} fee) from ${senderUserId} to ${beneficiary.name}`,
         'TransferService'

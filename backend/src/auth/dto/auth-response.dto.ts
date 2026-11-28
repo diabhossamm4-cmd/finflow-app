@@ -7,6 +7,8 @@ export interface SafeUser {
   email: string;
   fullName: string;
   kycStatus: string;
+  emailVerified?: boolean;
+  email_verified?: boolean;
   createdAt: Date | string;
   updatedAt?: Date | string;
 }

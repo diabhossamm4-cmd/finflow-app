@@ -81,6 +81,7 @@ model User {
   kycStatus        KycStatus       @default(NOT_STARTED) @map("kyc_status")
   kycDocumentType  String?         @map("kyc_document_type") @db.VarChar(50)
   kycDocumentRef   String?         @map("kyc_document_ref") @db.VarChar(100)
+  emailVerified    Boolean         @default(false) @map("email_verified")
   createdAt        DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
 
@@ -92,6 +93,8 @@ model User {
   sessions         Session[]
   idempotencyKeys  IdempotencyRecord[]
   auditLogs        AuditLog[]
+  emailVerificationChallenges EmailVerificationChallenge[]
+  notifications    Notification[]
 
   @@map("users")
 }
@@ -328,3 +331,76 @@ model AuditLog {
   @@index([userId, action, timestamp])
   @@map("audit_logs")
 }
+
+model EmailVerificationChallenge {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @map("token_hash") @db.VarChar(64)
+  attempts   Int      @default(0)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([userId, used, expiresAt])
+  @@map("email_verification_challenges")
+}
+
+model Notification {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  eventKey   String   @map("event_key") @db.VarChar(100)
+  type       String   @db.VarChar(50)
+  title      String   @db.VarChar(150)
+  message    String   @db.Text
+  read       Boolean  @default(false)
+  metadata   Json?    @db.JsonB
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventKey], name: "uq_notifications_user_event_key")
+  @@index([userId, createdAt])
+  @@index([userId, read])
+  @@map("notifications")
+}
+
+model EmailVerificationChallenge {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  tokenHash  String   @map("token_hash") @db.VarChar(64)
+  attempts   Int      @default(0)
+  expiresAt  DateTime @map("expires_at") @db.Timestamptz(6)
+  used       Boolean  @default(false)
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([tokenHash])
+  @@index([userId, used, expiresAt])
+  @@map("email_verification_challenges")
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  eventKey  String   @map("event_key") @db.VarChar(100)
+  type      String   @db.VarChar(50)
+  title     String   @db.VarChar(150)
+  message   String
+  read      Boolean  @default(false)
+  metadata  Json?    @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventKey], name: "uq_notifications_user_event_key")
+  @@index([userId, createdAt(sort: Desc)])
+  @@index([userId, read])
+  @@map("notifications")
+}
+

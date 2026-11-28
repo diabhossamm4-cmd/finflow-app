@@ -34,7 +34,7 @@ export function useDepositMutation() {
     networkMode: 'always',
     onSuccess: () => {
       // Strictly invalidate server state rather than calculating balances locally
-      queryInvalidators.invalidateWallet();
+      queryInvalidators.invalidateAllFinancials();
     }
   });
 }

@@ -1,6 +1,8 @@
-import { Controller, Post, Body, Req, HttpCode, HttpStatus } from '@nestjs/common';
+import { Controller, Post, Body, Req, HttpCode, HttpStatus, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBody, ApiBearerAuth } from '@nestjs/swagger';
 import { AuthService } from '../services/auth.service.js';
+import { EmailVerificationService } from '../services/email-verification.service.js';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard.js';
 import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { RefreshTokenDto } from '../dto/refresh-token.dto.js';
@@ -12,7 +14,10 @@ import { RefreshTokenDto } from '../dto/refresh-token.dto.js';
 @ApiTags('Auth')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly emailVerificationService: EmailVerificationService
+  ) {}
 
   @Post('register')
   @HttpCode(HttpStatus.CREATED)
@@ -159,5 +164,51 @@ export class AuthController {
     const sessionId = req.user?.sessionId;
     const refreshToken = body?.refreshToken;
     return this.authService.logout(sessionId, refreshToken);
+  }
+
+  @Post('verify/request')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Request email verification challenge',
+    description: 'Generates and dispatches a single-use 6-digit challenge code to the registered email address of the authenticated user.'
+  })
+  @ApiResponse({ status: 200, description: 'Verification code dispatched' })
+  @ApiResponse({ status: 400, description: 'Invalid request or already verified' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 429, description: 'Rate limit or cooldown exceeded' })
+  async requestVerification(@Req() req: any) {
+    const userId = req.user?.sub;
+    if (!userId) {
+      const err: any = new Error('UNAUTHORIZED: Authentication required');
+      err.statusCode = 401;
+      throw err;
+    }
+    return this.emailVerificationService.requestVerification(userId);
+  }
+
+  @Post('verify')
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth('JWT')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary: 'Submit email verification code',
+    description: 'Validates 6-digit challenge code and updates email_verified flag on account for the authenticated user.'
+  })
+  @ApiResponse({ status: 200, description: 'Email verified successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid or expired code' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 429, description: 'Too many attempts' })
+  async verifyEmail(@Req() req: any, @Body() body: any = {}) {
+    const userId = req.user?.sub;
+    if (!userId) {
+      const err: any = new Error('UNAUTHORIZED: Authentication required');
+      err.statusCode = 401;
+      throw err;
+    }
+
+    const code = body?.code;
+    return this.emailVerificationService.verifyEmail(userId, code);
   }
 }

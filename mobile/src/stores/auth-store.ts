@@ -7,6 +7,7 @@ import { BiometricsService } from '../services/security/biometrics.service';
 import { usePreferencesStore } from './preferences-store';
 import { useWizardStore } from './wizard-store';
 import { queryClient } from '../config/query-client';
+import { asyncStoragePersister } from '../config/query-persister';
 
 interface AuthState {
   user: UserProfile | null;
@@ -21,7 +22,10 @@ interface AuthState {
 
 export const useAuthStore = create<AuthState>((set, get) => {
   // Automatically handle 401 refresh failure from API client
-  registerSessionExpiredHandler(() => {
+  registerSessionExpiredHandler(async () => {
+    try {
+      await asyncStoragePersister.removeClient();
+    } catch {}
     queryClient.clear();
     useWizardStore.getState().resetWizard();
     set({ user: null, isAuthenticated: false, isLoading: false });
@@ -147,6 +151,9 @@ export const useAuthStore = create<AuthState>((set, get) => {
         }
       } finally {
         await TokenStorage.clearTokens();
+        try {
+          await asyncStoragePersister.removeClient();
+        } catch {}
         queryClient.clear();
         useWizardStore.getState().resetWizard();
         set({ user: null, isAuthenticated: false, isLoading: false });

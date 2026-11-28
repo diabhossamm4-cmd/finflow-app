@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import pg from 'pg';
 import { PostgresLedgerService } from '../ledger/postgres-ledger.service.js';
+import { AuditService } from '../common/audit/audit.service.js';
 
 export const PG_POOL = 'PG_POOL';
 
@@ -27,8 +28,13 @@ export const PG_POOL = 'PG_POOL';
       provide: PostgresLedgerService,
       useFactory: (pool: any) => new PostgresLedgerService(pool),
       inject: [PG_POOL]
+    },
+    {
+      provide: AuditService,
+      useFactory: (pool: any) => new AuditService(pool),
+      inject: [PG_POOL]
     }
   ],
-  exports: [PG_POOL, PostgresLedgerService]
+  exports: [PG_POOL, PostgresLedgerService, AuditService]
 })
 export class DatabaseModule {}

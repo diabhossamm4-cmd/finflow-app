@@ -37,8 +37,8 @@ export function useExecuteExchangeMutation() {
     retry: false,
     networkMode: 'always',
     onSuccess: () => {
-      // Invalidate wallet query so fresh balances are refetched from backend
-      queryInvalidators.invalidateWallet();
+      // Invalidate all financial queries (wallet, transfers, transactions, notifications)
+      queryInvalidators.invalidateAllFinancials();
     }
   });
 }

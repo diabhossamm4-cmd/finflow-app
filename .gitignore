@@ -63,12 +63,15 @@ docs/WORKFLOW_STATUS.md
 # Legacy Phase 1 Prototype (Focus repository strictly on NestJS Backend & Expo Mobile)
 server/
 client/
-tests/
+/tests/
 
-# Ignore all Markdown files and docs (Keep only README.md)
+# Ignore all Markdown files and docs (Keep only README.md and root specifications)
 docs/
 *.md
 **/*.md
 !README.md
 !**/README.md
+!PRD.md
+!APP_TESTING_GUIDE.md
+!FINFLOW_GOAL.md
 

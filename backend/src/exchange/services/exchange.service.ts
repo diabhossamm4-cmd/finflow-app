@@ -280,7 +280,7 @@ export class ExchangeService {
       // 6. Mark Quote Used
       await client.query('UPDATE exchange_quotes SET used = true WHERE id = $1;', [quoteId]);
 
-      // 9. Fetch Updated Balances
+      // 7. Fetch Updated Balances
       const updatedBals = await client.query(`
         SELECT currency, amount_cents FROM wallet_balances WHERE wallet_id = $1 ORDER BY currency ASC;
       `, [walletId]);
@@ -324,6 +324,31 @@ export class ExchangeService {
       }
 
       await client.query('COMMIT;');
+
+      // Post-Commit In-App Notification for Currency Exchange
+      const fmtSrc = `${sourceAmountBig / 100n}.${(sourceAmountBig % 100n).toString().padStart(2, '0')}`;
+      const fmtTgt = `${targetAmountBig / 100n}.${(targetAmountBig % 100n).toString().padStart(2, '0')}`;
+      this.pool.query(`
+        INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+        VALUES (
+          gen_random_uuid(),
+          $1,
+          $2,
+          'TRANSACTION',
+          'Currency Exchange Completed',
+          $3,
+          $4,
+          false,
+          NOW()
+        )
+        ON CONFLICT (user_id, event_key) DO NOTHING;
+      `, [
+        userId,
+        `exchange_${quoteId}`,
+        `Converted ${fmtSrc} ${fromCurr} to ${fmtTgt} ${toCurr} at rate ${quote.exchange_rate}.`,
+        JSON.stringify({ quoteId, fromCurrency: fromCurr, toCurrency: toCurr, sourceAmountCents: sourceAmountBig.toString(), targetAmountCents: targetAmountBig.toString() })
+      ]).catch(() => {});
+
       return responsePayload;
     } catch (err) {
       await client.query('ROLLBACK;');

@@ -160,6 +160,30 @@ export class WalletService {
 
     const currentBalanceCents = balRes.rows.length > 0 ? balRes.rows[0].amount_cents.toString() : amountBig.toString();
 
+    // 8. Dispatch In-App Notification (Deduplicated via eventKey)
+    const formattedDeposit = `${amountBig / 100n}.${(amountBig % 100n).toString().padStart(2, '0')}`;
+    await this.pool.query(
+      `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+       VALUES (
+         gen_random_uuid(),
+         $1,
+         $2,
+         'TRANSACTION',
+         'Deposit Credited',
+         $3,
+         $4,
+         false,
+         NOW()
+       )
+       ON CONFLICT (user_id, event_key) DO NOTHING;`,
+      [
+        userId,
+        `deposit_${journalDto.transactionRef}`,
+        `Your account was credited with ${formattedDeposit} ${currency}.`,
+        JSON.stringify({ transactionRef: journalDto.transactionRef, currency, amountCents: amountBig.toString() })
+      ]
+    ).catch(() => {});
+
     const responsePayload: DepositResponseDto = {
       success: true,
       transactionRef: journalDto.transactionRef,

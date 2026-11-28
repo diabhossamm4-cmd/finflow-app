@@ -7,6 +7,8 @@ import { ExchangeModule } from './exchange/exchange.module.js';
 import { BeneficiaryModule } from './beneficiary/beneficiary.module.js';
 import { TransferModule } from './transfer/transfer.module.js';
 import { KycModule } from './kyc/kyc.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { StructuredLogger } from './common/logger/structured-logger.service.js';
 
 @Module({
@@ -18,7 +20,9 @@ import { StructuredLogger } from './common/logger/structured-logger.service.js';
     ExchangeModule,
     BeneficiaryModule,
     TransferModule,
-    KycModule
+    KycModule,
+    TransactionsModule,
+    NotificationsModule
   ],
   providers: [StructuredLogger]
 })

@@ -94,6 +94,8 @@ export class AuthService {
           email: user.email,
           fullName: user.full_name,
           kycStatus: user.kyc_status,
+          emailVerified: false,
+          email_verified: false,
           createdAt: user.created_at,
           updatedAt: user.updated_at
         }
@@ -129,7 +131,7 @@ export class AuthService {
     }
 
     const userRes = await this.pool.query(`
-      SELECT id, full_name, email, password_hash, kyc_status
+      SELECT id, full_name, email, password_hash, kyc_status, email_verified
       FROM users
       WHERE email = $1;
     `, [normalizedEmail]);
@@ -195,6 +197,8 @@ export class AuthService {
           email: user.email,
           fullName: user.full_name,
           kycStatus: user.kyc_status,
+          emailVerified: Boolean(user.email_verified),
+          email_verified: Boolean(user.email_verified),
           createdAt: user.created_at
         }
       };
@@ -375,7 +379,7 @@ export class AuthService {
    */
   async getMe(userId: string): Promise<SafeUser> {
     const res = await this.pool.query(`
-      SELECT id, full_name, email, kyc_status, created_at, updated_at
+      SELECT id, full_name, email, kyc_status, email_verified, created_at, updated_at
       FROM users
       WHERE id = $1;
     `, [userId]);
@@ -392,8 +396,26 @@ export class AuthService {
       email: row.email,
       fullName: row.full_name,
       kycStatus: row.kyc_status,
+      emailVerified: Boolean(row.email_verified),
+      email_verified: Boolean(row.email_verified),
       createdAt: row.created_at,
       updatedAt: row.updated_at
+    };
+  }
+
+  /**
+   * Helper to find a user by email (used for unauthenticated email verification requests).
+   */
+  async findUserByEmail(email: string): Promise<{ id: string; email: string; emailVerified: boolean } | null> {
+    const res = await this.pool.query(
+      `SELECT id, email, email_verified FROM users WHERE email = $1;`,
+      [email.trim().toLowerCase()]
+    );
+    if (res.rows.length === 0) return null;
+    return {
+      id: res.rows[0].id,
+      email: res.rows[0].email,
+      emailVerified: Boolean(res.rows[0].email_verified)
     };
   }
 

@@ -129,7 +129,19 @@ export default function RootLayout() {
         persistOptions={{
           persister: asyncStoragePersister,
           maxAge: 1000 * 60 * 60 * 24 * 7, // 7 days offline cache
-          buster: CACHE_BUSTER
+          buster: CACHE_BUSTER,
+          dehydrateOptions: {
+            shouldDehydrateQuery: (query) => {
+              // STRICT FINANCIAL PRIVACY INVARIANT:
+              // Never persist private financial balances, ledgers, transfers, transactions, or KYC to local storage!
+              const rootKey = Array.isArray(query.queryKey) ? query.queryKey[0] : query.queryKey;
+              const sensitiveKeys = ['wallet', 'transfers', 'transactions', 'kyc', 'notifications', 'beneficiaries', 'user'];
+              if (typeof rootKey === 'string' && sensitiveKeys.includes(rootKey)) {
+                return false;
+              }
+              return true;
+            }
+          }
         }}
         onSuccess={() => {
           if (__DEV__) {

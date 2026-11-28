@@ -6,6 +6,9 @@ import { PasswordService } from './services/password.service.js';
 import { TokenService } from './services/token.service.js';
 import { RateLimiterService } from './services/rate-limiter.service.js';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
+import { EmailVerificationService } from './services/email-verification.service.js';
+import { DevEmailDeliveryAdapter } from './adapters/email-delivery.adapter.js';
+import { AuditService } from '../common/audit/audit.service.js';
 import { ConfigService } from '../config/config.service.js';
 import { PG_POOL } from '../database/database.module.js';
 
@@ -26,12 +29,18 @@ import { PG_POOL } from '../database/database.module.js';
       inject: [PG_POOL, PasswordService, TokenService, RateLimiterService]
     },
     {
+      provide: EmailVerificationService,
+      useFactory: (pool: any, auditService: AuditService) =>
+        new EmailVerificationService(pool, auditService, new DevEmailDeliveryAdapter()),
+      inject: [PG_POOL, AuditService]
+    },
+    {
       provide: JwtAuthGuard,
       useFactory: (tokenService: TokenService, authService: AuthService) =>
         new JwtAuthGuard(tokenService, authService),
       inject: [TokenService, AuthService]
     }
   ],
-  exports: [AuthService, TokenService, JwtAuthGuard, PasswordService]
+  exports: [AuthService, TokenService, JwtAuthGuard, PasswordService, EmailVerificationService]
 })
 export class AuthModule {}

@@ -1,0 +1,37 @@
+# FinFlow Goal — Complete and verify the simulated MVP
+
+Work in the FinFlow repository that contains this file. Deliver the remaining MVP features in `backend/` (NestJS/PostgreSQL) and `mobile/` (Expo/React Native). Implement the changes, run the checks, and leave the branch ready for independent review.
+
+## Execution workflow
+
+1. Read `PRD.md` (§§9–18, 23, 27, 32–35), `docs/01_REQUIREMENTS_SPEC.md`, `APP_TESTING_GUIDE.md`, and the current source. Start with `git status --short --branch`. Treat the existing `client/`, `server/`, and SQLite files as the earlier prototype. Check the current implementation before assuming an older report applies.
+2. Work on a local branch named `feat/finflow-mvp-completion` and preserve existing work. Reuse it if it's already the branch for this Goal. Keep the changes local for review. Do not push, merge, deploy, or add real provider integrations.
+3. Execute the milestones in order. After each, run the relevant checks and keep a short progress record with the current milestone, commands, results, and remaining work. Fix failures and rerun the affected checks. If one milestone is blocked, report the exact blocker and continue independent work. Use a dedicated local test database and synthetic accounts only. Keep secrets and personal data out of logs and reports.
+
+## Milestone 1 — Get the test suites running
+
+- Fix `npm run test:mobile` so tests run through the standard package command with reproducible dependencies. In a baseline check, files such as `auth-biometrics.test.ts`, `transfer-api.test.ts`, and `stores.test.ts` failed while parsing React Native's `index.js` with `Unexpected "typeof"`. Use test-side adapters or a compatible test runner where appropriate. Preserve coverage and keep production native behavior intact.
+- Resolve `backend/tests/wallet.service.test.ts` failing because `formatMinorUnits(10000n, 'USD')` returns `100.00 USD` while the test expects `100.00`. Check the `WalletBalanceDto` contract and consumers first, preserve the public response behavior unless the contract requires correction, and test currency suffix behavior and precision explicitly.
+- Run the ordinary backend and mobile test commands and TypeScript checks. For the backend, run integration and the separate `test:*-regression` scripts against the local test database. A tool or sandbox failure must be recorded as an environment blocker if it prevents execution.
+
+## Milestone 2 — Add a unified transaction history
+
+- Implement authenticated `GET /transactions` and `GET /transactions/:id` under the existing API prefix. Show deposits, exchanges, transfers, and their fees using the existing ledger, quote and transfer records. Return one user-facing entry per operation, with fees as part of the operation details and no duplicate entries for ledger legs. Preserve access to historical records where existing data supports it. Use stable IDs, newest-first ordering with a deterministic tie-breaker, pagination, and filters for type, currency and status. For exchanges, a currency filter should match either side. Derive ownership server-side and return the same not-found response for inaccessible and missing details.
+- Include amount and currency, fee and exchange rate where applicable, status, time, reference, and sender or recipient when available and safe to show. Keep amounts as integer minor-unit strings at the API boundary and use the existing money utilities. Preserve existing transfer history and financial write paths. Use forward migrations only if necessary and preserve existing records.
+- Add a mobile history screen with filters, pagination, detail view, and loading, empty, and error states. Show recent transactions on the dashboard using the same API and refresh after successful deposit, exchange, and transfer. Test ordering, overlapping timestamps, pagination, filters, access isolation, and whether pre-existing operations appear correctly.
+
+## Milestone 3 — Verify contacts and support in-app notifications
+
+- Implement email verification as the MVP contact method because registration already uses email. Add a verification status, a resend/request flow, and a confirmation step on mobile. Use a dev/test delivery adapter with synthetic addresses. Verification challenges must expire, be single-use, resist repeated attempts, and be unavailable in normal API responses and production logs. Preserve access for existing accounts and display verification status without silently redefining KYC or blocking existing financial journeys. Document phone/SMS verification as a future channel.
+- Add an in-app notification list backed by persistent, user-scoped events for transfer creation, completion and failure, exchange completion, KYC changes, and relevant account security events already emitted by the app. Reuse an existing event or audit source if it reliably identifies the correct user and transition. Otherwise record the notification event consistently with the underlying state change. Retries must not generate duplicate visible notifications. Keep sensitive financial and authentication fields out of notification payloads. Push, real email and SMS delivery stay in the roadmap.
+
+## Milestone 4 — Verify the full MVP and hand it off
+
+- Walk through registration and simulated email verification, login, wallet balances, test deposit, exchange quote and confirmation, beneficiary setup, transfer with PIN, and viewing status, notifications, the unified history, and details. Cover insufficient funds, invalid PIN, expired quote, duplicate request, unauthorized access, and one network interruption/retry case. Test iOS and Android where runtimes are available. Identify by platform what was actually verified. Treat development web checks separately from device behavior.
+- Check the remaining PRD acceptance criteria against the implementation. In particular, verify transfer fee and received amount shown before PIN, supported transfer states, and audit coverage. The §18 endpoint list is explicitly provisional. Record the implemented alternatives and fill any gaps in user-facing behavior. For the simulated immediate-settlement flow, don't add an artificial pending period or enable cancellation of completed transfers merely to mirror a candidate endpoint.
+- Run `npm run test:backend`, `npm run test:mobile`, `npm --prefix backend run build`, `npm --prefix mobile run typecheck`, the separate backend HTTP regression scripts, and `git diff --check`. Report commands, counts, and failures. Check that retries cannot double-debit, ledger postings stay balanced per currency, and reads stay user-scoped. Run integration tests on a clean migrated test DB and verify history against pre-existing fixtures.
+- Finish with the branch name, changes by milestone, test evidence, database/setup instructions if changed, and any remaining blockers or documented PRD deviations. Distinguish code completed from behavior verified. The Goal is complete when the MVP changes are implemented and the available checks pass. Explicitly flag any acceptance criterion that still needs verification in a missing environment.
+
+## MVP boundary
+
+Use simulated money, FX, and KYC. Real payment or banking rails, real-money movement, external verification providers, push/SMS/email delivery integrations, business accounts, cards, loans, investments, crypto, and production deployment are future work. Keep the existing PIN, session handling, native storage protections, and ledger/idempotency guarantees in place.

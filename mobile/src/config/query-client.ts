@@ -40,6 +40,8 @@ export const QUERY_KEYS = {
   exchangeRates: ['exchange', 'rates'] as const,
   beneficiaries: ['beneficiaries'] as const,
   transfers: ['transfers'] as const,
+  transactions: ['transactions'] as const,
+  notifications: ['notifications'] as const,
   kycStatus: ['kyc', 'status'] as const,
   userProfile: ['user', 'profile'] as const
 };
@@ -48,12 +50,16 @@ export const QUERY_KEYS = {
 export const queryInvalidators = {
   invalidateWallet: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.wallet }),
   invalidateTransfers: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.transfers }),
+  invalidateTransactions: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.transactions }),
+  invalidateNotifications: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications }),
   invalidateBeneficiaries: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.beneficiaries }),
   invalidateKyc: () => queryClient.invalidateQueries({ queryKey: QUERY_KEYS.kycStatus }),
   invalidateAllFinancials: () => {
     return Promise.all([
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.wallet }),
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.transfers }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.transactions }),
+      queryClient.invalidateQueries({ queryKey: QUERY_KEYS.notifications }),
       queryClient.invalidateQueries({ queryKey: QUERY_KEYS.kycStatus })
     ]);
   }
