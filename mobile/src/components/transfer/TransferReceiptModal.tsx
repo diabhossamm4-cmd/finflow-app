@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, Text, Modal, ScrollView } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../common/Button';
+import { Success3DBadge } from '../common/Success3DBadge';
 import { TransferDto } from '../../types/transfer.types';
 import { formatMinorUnits } from '../../utils/money';
 
@@ -30,10 +30,8 @@ export const TransferReceiptModal: React.FC<TransferReceiptModalProps> = ({
     <Modal visible={visible} animationType="slide" transparent onRequestClose={onDone}>
       <View className="flex-1 bg-black/80 justify-center items-center p-5">
         <View className="w-full max-w-sm bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 shadow-2xl">
-          {/* Success Check Icon */}
-          <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center self-center mb-4 shadow-sm">
-            <Ionicons name="checkmark-circle" size={38} color="#10B981" />
-          </View>
+          {/* 3D Success Celebration Badge */}
+          <Success3DBadge size={72} icon="checkmark" color="#10B981" />
 
           <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight text-center mb-1">
             Transfer Completed!

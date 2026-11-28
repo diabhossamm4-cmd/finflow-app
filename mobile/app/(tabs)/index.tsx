@@ -224,15 +224,15 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Add Money"
                   onPress={() => openDeposit(primaryCurrency)}
-                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl items-center active:scale-95 transition-all shadow-sm dark:shadow-none"
+                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 rounded-2xl items-center shadow-md active:opacity-75"
                 >
-                  <View className="w-12 h-12 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 items-center justify-center mb-2">
+                  <View className="w-12 h-12 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/25 border-b-2 items-center justify-center mb-2 shadow-sm">
                     <Ionicons name="add" size={24} color="#6366F1" />
                   </View>
-                  <Text className="text-slate-900 dark:text-white text-xs font-bold tracking-tight">
+                  <Text className="text-slate-900 dark:text-white text-xs font-black tracking-tight">
                     Add Money
                   </Text>
-                  <Text className="text-slate-400 text-[10px] font-medium mt-0.5">
+                  <Text className="text-slate-400 text-[10px] font-semibold mt-0.5">
                     Deposit
                   </Text>
                 </TouchableOpacity>
@@ -242,15 +242,15 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Transfer Money"
                   onPress={() => router.push('/(tabs)/transfer')}
-                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl items-center active:scale-95 transition-all shadow-sm dark:shadow-none"
+                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 rounded-2xl items-center shadow-md active:opacity-75"
                 >
-                  <View className="w-12 h-12 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/20 items-center justify-center mb-2">
+                  <View className="w-12 h-12 rounded-2xl bg-emerald-500/10 dark:bg-emerald-500/20 border border-emerald-500/25 border-b-2 items-center justify-center mb-2 shadow-sm">
                     <Ionicons name="paper-plane" size={20} color="#10B981" />
                   </View>
-                  <Text className="text-slate-900 dark:text-white text-xs font-bold tracking-tight">
+                  <Text className="text-slate-900 dark:text-white text-xs font-black tracking-tight">
                     Send
                   </Text>
-                  <Text className="text-slate-400 text-[10px] font-medium mt-0.5">
+                  <Text className="text-slate-400 text-[10px] font-semibold mt-0.5">
                     Transfer
                   </Text>
                 </TouchableOpacity>
@@ -260,15 +260,15 @@ export default function DashboardScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Exchange Currencies"
                   onPress={() => router.push('/(tabs)/exchange')}
-                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 rounded-2xl items-center active:scale-95 transition-all shadow-sm dark:shadow-none"
+                  className="flex-1 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-b-4 border-b-slate-300 dark:border-b-slate-950 p-4 rounded-2xl items-center shadow-md active:opacity-75"
                 >
-                  <View className="w-12 h-12 rounded-2xl bg-cyan-500/10 dark:bg-cyan-500/20 border border-cyan-500/20 items-center justify-center mb-2">
+                  <View className="w-12 h-12 rounded-2xl bg-cyan-500/10 dark:bg-cyan-500/20 border border-cyan-500/25 border-b-2 items-center justify-center mb-2 shadow-sm">
                     <Ionicons name="swap-horizontal" size={22} color="#06B6D4" />
                   </View>
-                  <Text className="text-slate-900 dark:text-white text-xs font-bold tracking-tight">
+                  <Text className="text-slate-900 dark:text-white text-xs font-black tracking-tight">
                     Exchange
                   </Text>
-                  <Text className="text-slate-400 text-[10px] font-medium mt-0.5">
+                  <Text className="text-slate-400 text-[10px] font-semibold mt-0.5">
                     Convert
                   </Text>
                 </TouchableOpacity>

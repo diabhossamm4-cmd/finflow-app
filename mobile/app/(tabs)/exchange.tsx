@@ -9,8 +9,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
+import Animated, { useSharedValue, useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { Input } from '../../src/components/common/Input';
 import { Button } from '../../src/components/common/Button';
+import { Success3DBadge } from '../../src/components/common/Success3DBadge';
 import { useWalletQuery } from '../../src/hooks/use-wallet';
 import {
   useExchangeQuoteMutation,
@@ -82,8 +84,17 @@ export default function ExchangeScreen() {
     return () => clearInterval(interval);
   }, [activeQuote]);
 
+  // 3D Animated Swap Rotation
+  const swapRotation = useSharedValue(0);
+  const swapAnimatedStyle = useAnimatedStyle(() => {
+    return {
+      transform: [{ rotate: `${swapRotation.value}deg` }]
+    };
+  });
+
   // Swap Currencies
   const handleSwap = () => {
+    swapRotation.value = withSpring(swapRotation.value + 180, { damping: 13, stiffness: 140 });
     setFromCurrency(toCurrency);
     setToCurrency(fromCurrency);
     setActiveQuote(null);
@@ -187,9 +198,8 @@ export default function ExchangeScreen() {
           {successResult ? (
             /* Success View */
             <View className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 items-center border border-emerald-500/30 shadow-sm dark:shadow-xl">
-              <View className="w-16 h-16 rounded-3xl bg-emerald-500/10 border border-emerald-500/20 items-center justify-center mb-4 shadow-sm">
-                <Ionicons name="checkmark-circle" size={38} color="#10B981" />
-              </View>
+              {/* 3D Success Animated Badge */}
+              <Success3DBadge size={74} icon="checkmark" color="#10B981" />
               <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mb-1 text-center">
                 Conversion Completed!
               </Text>
@@ -306,9 +316,11 @@ export default function ExchangeScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="Swap currencies"
                   onPress={handleSwap}
-                  className="w-11 h-11 rounded-full bg-white dark:bg-slate-800 border border-indigo-500/40 items-center justify-center shadow-md active:scale-90 transition-all"
+                  className="w-12 h-12 rounded-full bg-white dark:bg-slate-800 border border-indigo-500/40 border-b-4 border-b-indigo-700/60 items-center justify-center shadow-lg active:opacity-75"
                 >
-                  <Ionicons name="swap-vertical" size={20} color="#6366F1" />
+                  <Animated.View style={swapAnimatedStyle}>
+                    <Ionicons name="swap-vertical" size={22} color="#6366F1" />
+                  </Animated.View>
                 </TouchableOpacity>
               </View>
 
