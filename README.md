@@ -47,6 +47,12 @@
 | :---: | :---: | :---: |
 | <img src="screenshots/transfer-receipt.png" alt="Transfer Completed Receipt" width="230" /> | <img src="screenshots/history.png" alt="Activity and History" width="230" /> | <img src="screenshots/profile.png" alt="KYC Tier and Limits" width="230" /> |
 
+### 📖 API Documentation (Swagger / OpenAPI 3.0)
+
+| Auth & Session Endpoints | Wallet, Exchange & Transfer Endpoints | Transactions & DTO Schemas |
+| :---: | :---: | :---: |
+| <img src="screenshots/swagger-auth.png" alt="Swagger Auth Endpoints" width="280" /> | <img src="screenshots/swagger-endpoints.png" alt="Swagger Wallet and Transfer Endpoints" width="280" /> | <img src="screenshots/swagger-schemas.png" alt="Swagger Transactions and DTO Schemas" width="280" /> |
+
 ---
 
 ## 🏗️ System Architecture
