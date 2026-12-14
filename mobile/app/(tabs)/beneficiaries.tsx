@@ -66,7 +66,7 @@ export default function BeneficiariesScreen() {
         </View>
 
         {/* Search Input Bar */}
-        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2 mb-3 flex-row items-center shadow-sm dark:shadow-none">
+        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl px-4 py-2 mb-3 flex-row items-center shadow-sm">
           <Ionicons name="search" size={18} color="#94A3B8" style={{ marginRight: 10 }} />
           <TextInput
             placeholder="Search by name, account, or currency..."
@@ -95,7 +95,7 @@ export default function BeneficiariesScreen() {
               <TouchableOpacity
                 key={tab.id}
                 onPress={() => setFilterType(tab.id as any)}
-                className={`py-1.5 px-3.5 rounded-full border transition-all ${
+                className={`py-1.5 px-3.5 rounded-full border ${
                   isSelected
                     ? 'bg-indigo-600 border-indigo-600'
                     : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100'

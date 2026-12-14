@@ -44,7 +44,7 @@ export function KycLimitGauge({
   const badgeBg = isAtOrExceeded ? 'bg-rose-500/10 border-rose-500/25' : isNearLimit ? 'bg-amber-500/10 border-amber-500/25' : 'bg-emerald-500/10 border-emerald-500/25';
 
   return (
-    <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4.5 mb-3.5 shadow-sm dark:shadow-none">
+    <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4.5 mb-3.5 shadow-sm">
       {/* Header: Label and Percentage Pill */}
       <View className="flex-row justify-between items-center mb-2.5">
         <Text className="text-slate-800 dark:text-slate-200 text-xs font-bold">{label}</Text>

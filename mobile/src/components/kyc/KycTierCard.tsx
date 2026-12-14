@@ -22,7 +22,7 @@ export function KycTierCard({
 
   return (
     <View
-      className={`rounded-3xl p-5 sm:p-6 border mb-5 shadow-sm dark:shadow-none ${
+      className={`rounded-3xl p-5 sm:p-6 border mb-5 shadow-sm ${
         isVerified
           ? 'bg-white dark:bg-slate-900 border-emerald-500/30'
           : 'bg-white dark:bg-slate-900 border-amber-500/30'

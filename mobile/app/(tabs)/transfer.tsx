@@ -236,7 +236,7 @@ export default function TransferScreen() {
 
             {/* Informational KYC Daily Limit Indicator */}
             {kycLimits && (
-              <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-4 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+              <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-4 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm">
                 <View className="flex-row items-center flex-1 mr-2">
                   <Ionicons name="speedometer-outline" size={16} color="#6366F1" style={{ marginRight: 8 }} />
                   <Text className="text-slate-500 dark:text-slate-400 text-xs">
@@ -272,7 +272,7 @@ export default function TransferScreen() {
                 const formattedFee = formatMinorUnits(item.feeCents, itemCurrency);
 
                 return (
-                  <View className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-3 shadow-sm dark:shadow-none">
+                  <View className="bg-white dark:bg-slate-900/80 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 mb-3 shadow-sm">
                     <View className="flex-row items-center justify-between mb-1">
                       <View className="flex-row items-center flex-1 mr-2">
                         <View className="w-9 h-9 rounded-xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 items-center justify-center mr-3">

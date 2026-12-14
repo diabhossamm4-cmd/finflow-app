@@ -132,7 +132,7 @@ export default function ProfileScreen() {
         }
       >
         {/* User Profile Identity Section */}
-        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 mb-5 shadow-sm dark:shadow-none">
+        <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 sm:p-6 mb-5 shadow-sm">
           <View className="flex-row items-center mb-5">
             <View className="w-14 h-14 rounded-2xl bg-indigo-600/10 dark:bg-indigo-600/20 border border-indigo-500/20 justify-center items-center mr-4 shadow-sm">
               <Text className="text-indigo-600 dark:text-indigo-400 text-xl font-black">
@@ -237,7 +237,7 @@ export default function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityLabel={`View limits in ${curr}`}
                   onPress={() => setSelectedLimitCurrency(curr)}
-                  className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
+                  className={`flex-1 py-2.5 rounded-xl border items-center ${
                     isSelected
                       ? 'bg-indigo-600 border-indigo-600 shadow-sm'
                       : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 active:bg-slate-100'
@@ -258,7 +258,7 @@ export default function ProfileScreen() {
           </View>
 
           {/* Per-Transaction Limit Box */}
-          <View className="bg-white dark:bg-slate-900 rounded-2xl p-4.5 border border-slate-200 dark:border-slate-800 mb-3 flex-row justify-between items-center shadow-sm dark:shadow-none">
+          <View className="bg-white dark:bg-slate-900 rounded-2xl p-4.5 border border-slate-200 dark:border-slate-800 mb-3 flex-row justify-between items-center shadow-sm">
             <View>
               <Text className="text-slate-400 text-[10px] font-bold uppercase tracking-wider">
                 Per-Transaction Limit
@@ -296,7 +296,7 @@ export default function ProfileScreen() {
         </View>
 
         {/* Security & Preferences Section */}
-        <View className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 mb-6 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+        <View className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-6 mb-6 border border-slate-200 dark:border-slate-800 shadow-sm">
           <Text className="text-slate-900 dark:text-white text-base font-black tracking-tight mb-4">
             Security & Preferences
           </Text>
@@ -317,8 +317,8 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Switch to Light Theme"
                 onPress={() => handleThemeChange('light')}
-                className={`flex-row items-center px-3.5 py-2 rounded-xl transition-all ${
-                  !isDark ? 'bg-white shadow-sm' : 'bg-transparent'
+                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
+                  !isDark ? 'bg-white' : 'bg-transparent'
                 }`}
               >
                 <Ionicons
@@ -339,8 +339,8 @@ export default function ProfileScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="Switch to Dark Theme"
                 onPress={() => handleThemeChange('dark')}
-                className={`flex-row items-center px-3.5 py-2 rounded-xl transition-all ${
-                  isDark ? 'bg-slate-800 shadow-sm' : 'bg-transparent'
+                className={`flex-row items-center px-3.5 py-2 rounded-xl ${
+                  isDark ? 'bg-slate-800' : 'bg-transparent'
                 }`}
               >
                 <Ionicons
@@ -395,7 +395,7 @@ export default function ProfileScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Set default display currency to ${curr}`}
                     onPress={() => setActiveCurrency(curr)}
-                    className={`flex-1 py-2 rounded-xl border items-center transition-all ${
+                    className={`flex-1 py-2 rounded-xl border items-center ${
                       isSelected
                         ? 'bg-indigo-600 border-indigo-600 shadow-sm'
                         : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'

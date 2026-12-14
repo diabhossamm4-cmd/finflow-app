@@ -137,7 +137,7 @@ export const TransferForm: React.FC<TransferFormProps> = ({
             onPress={onSelectBeneficiaryPress}
             accessibilityRole="button"
             accessibilityLabel="Select or add recipient"
-            className="bg-white dark:bg-slate-900 border-2 border-dashed border-indigo-500/30 dark:border-indigo-500/40 rounded-2xl p-6 items-center justify-center active:bg-indigo-50/50 dark:active:bg-indigo-600/10 shadow-sm dark:shadow-none"
+            className="bg-white dark:bg-slate-900 border-2 border-dashed border-indigo-500/30 dark:border-indigo-500/40 rounded-2xl p-6 items-center justify-center active:bg-indigo-50/50 dark:active:bg-indigo-600/10 shadow-sm"
           >
             <View className="w-12 h-12 rounded-2xl bg-indigo-500/10 dark:bg-indigo-500/20 border border-indigo-500/20 items-center justify-center mb-2.5">
               <Ionicons name="person-add" size={20} color="#6366F1" />
