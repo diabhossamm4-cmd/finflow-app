@@ -37,6 +37,18 @@
 
 ---
 
+## 📱 App Screenshots
+
+| Sign In & Biometric Unlock | Multi-Currency Dashboard | Currency Exchange |
+| :---: | :---: | :---: |
+| <img src="screenshots/login-biometrics.png" alt="Sign In and Biometric Unlock" width="230" /> | <img src="screenshots/dashboard.png" alt="Multi-Currency Dashboard" width="230" /> | <img src="screenshots/exchange.png" alt="Currency Exchange" width="230" /> |
+
+| Atomic Transfer Receipt | Activity & History | KYC Tier & Limits |
+| :---: | :---: | :---: |
+| <img src="screenshots/transfer-receipt.png" alt="Transfer Completed Receipt" width="230" /> | <img src="screenshots/history.png" alt="Activity and History" width="230" /> | <img src="screenshots/profile.png" alt="KYC Tier and Limits" width="230" /> |
+
+---
+
 ## 🏗️ System Architecture
 
 ```
