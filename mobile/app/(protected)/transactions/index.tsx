@@ -3,6 +3,7 @@ import {
   View,
   Text,
   FlatList,
+  ScrollView,
   TouchableOpacity,
   RefreshControl,
   ActivityIndicator
@@ -22,11 +23,21 @@ const TYPE_FILTERS = [
 ];
 
 const CURRENCY_FILTERS = ['ALL', 'USD', 'EUR', 'GBP', 'EGP'];
+const STATUS_FILTERS = [
+  { label: 'All statuses', value: undefined },
+  { label: 'Completed', value: 'COMPLETED' },
+  { label: 'Pending', value: 'PENDING' },
+  { label: 'Processing', value: 'PROCESSING' },
+  { label: 'Failed', value: 'FAILED' },
+  { label: 'Cancelled', value: 'CANCELLED' },
+  { label: 'Reversed', value: 'REVERSED' }
+];
 
 export default function TransactionsHistoryScreen() {
   const router = useRouter();
   const [selectedType, setSelectedType] = useState<string | undefined>(undefined);
   const [selectedCurrency, setSelectedCurrency] = useState<string>('ALL');
+  const [selectedStatus, setSelectedStatus] = useState<string | undefined>(undefined);
   const [pageOffset, setPageOffset] = useState<number>(0);
   const pageSize = 20;
 
@@ -35,6 +46,7 @@ export default function TransactionsHistoryScreen() {
   const { data, isLoading, isError, error, refetch, isRefetching } = useTransactionsQuery({
     type: selectedType,
     currency: currencyParam,
+    status: selectedStatus,
     limit: pageSize,
     offset: pageOffset
   });
@@ -149,6 +161,33 @@ export default function TransactionsHistoryScreen() {
             );
           })}
         </View>
+
+        <ScrollView horizontal contentContainerClassName="gap-2 pt-2" showsHorizontalScrollIndicator={false}>
+          {STATUS_FILTERS.map(({ label, value }) => {
+            const active = selectedStatus === value;
+            return (
+              <TouchableOpacity
+                key={label}
+                accessibilityRole="button"
+                accessibilityLabel={value ? `Status: ${label}` : label}
+                accessibilityState={{ selected: active }}
+                onPress={() => {
+                  setSelectedStatus(value);
+                  setPageOffset(0);
+                }}
+                className={`px-3 py-1.5 rounded-full border ${
+                  active
+                    ? 'bg-indigo-600 border-indigo-600'
+                    : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700'
+                }`}
+              >
+                <Text className={`text-xs font-bold ${active ? 'text-white' : 'text-slate-600 dark:text-slate-300'}`}>
+                  {label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
       </View>
 
       {/* Main Content List */}
@@ -182,7 +221,7 @@ export default function TransactionsHistoryScreen() {
             No Transactions Found
           </Text>
           <Text className="text-slate-400 text-xs text-center max-w-xs">
-            {selectedType || selectedCurrency !== 'ALL'
+            {selectedType || selectedCurrency !== 'ALL' || selectedStatus
               ? 'Try adjusting your filters to see more activity.'
               : 'Add money, exchange currency, or send a transfer to start your activity.'}
           </Text>

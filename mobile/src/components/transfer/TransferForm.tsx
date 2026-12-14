@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, Text, TouchableOpacity, ScrollView } from 'react-native';
+import { Keyboard, View, Text, TouchableOpacity, ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useTransferStore } from '../../stores/transfer-store';
 import { useBeneficiariesQuery } from '../../hooks/use-beneficiaries';
@@ -100,11 +100,17 @@ export const TransferForm: React.FC<TransferFormProps> = ({
     }
 
     acquireIdempotencyKey();
+    Keyboard.dismiss();
     onReview();
   };
 
   return (
-    <ScrollView showsVerticalScrollIndicator={false} className="flex-1">
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
+      className="flex-1"
+    >
       {/* Recipient Selector Card */}
       <View className="mb-5">
         <View className="flex-row justify-between items-center mb-2 px-1">

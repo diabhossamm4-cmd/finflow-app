@@ -59,6 +59,7 @@ test('Transactions API 1: listTransactions calls GET /api/transactions with para
     const result = await TransactionsApi.listTransactions({
       type: 'DEPOSIT',
       currency: 'USD',
+      status: 'COMPLETED',
       limit: 10,
       offset: 0
     });
@@ -67,6 +68,7 @@ test('Transactions API 1: listTransactions calls GET /api/transactions with para
     assert.deepEqual(interceptedConfig?.params, {
       type: 'DEPOSIT',
       currency: 'USD',
+      status: 'COMPLETED',
       limit: 10,
       offset: 0
     });

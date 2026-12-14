@@ -1,3 +1,4 @@
+import { AuditService } from '../../common/audit/audit.service.js';
 import { CreateBeneficiaryDto } from '../dto/create-beneficiary.dto.js';
 import { UpdateBeneficiaryDto } from '../dto/update-beneficiary.dto.js';
 import { BeneficiaryResponseDto } from '../dto/beneficiary-response.dto.js';
@@ -104,38 +105,42 @@ export class BeneficiaryService {
       'BeneficiaryService'
     );
 
-    // 2. Check for existing record under (userId, accountIdentifier, currency)
-    const existingRes = await this.pool.query(
-      `SELECT * FROM beneficiaries
-       WHERE user_id = $1 AND account_identifier = $2 AND currency = $3;`,
-      [userId, accountIdentifier, currency]
-    );
-
-    if (existingRes.rows.length > 0) {
-      const existing = existingRes.rows[0];
-
-      if (existing.status === 'ACTIVE') {
-        const err: any = new Error('CONFLICT: Beneficiary already exists for this currency and account identifier');
-        err.statusCode = 409;
-        throw err;
-      }
-
-      // If previously soft-deleted, reactivate and update fields
-      const reactivatedRes = await this.pool.query(
-        `UPDATE beneficiaries
-         SET name = $1, type = $2, bank_name = $3, country = $4, status = 'ACTIVE', updated_at = NOW()
-         WHERE id = $5 AND user_id = $6
-         RETURNING *;`,
-        [name, type, bankName, country, existing.id, userId]
+    const client = await this.pool.connect();
+    const auditService = new AuditService(this.pool);
+    try {
+      await client.query('BEGIN;');
+      // 2. Check for existing record under (userId, accountIdentifier, currency)
+      const existingRes = await client.query(
+        `SELECT * FROM beneficiaries
+         WHERE user_id = $1 AND account_identifier = $2 AND currency = $3 FOR UPDATE;`,
+        [userId, accountIdentifier, currency]
       );
 
-      this.logger.log(`Reactivated previously inactive beneficiary: ${existing.id}`, 'BeneficiaryService');
-      return { beneficiary: BeneficiaryResponseDto.fromEntity(reactivatedRes.rows[0]) };
-    }
+      if (existingRes.rows.length > 0) {
+        const existing = existingRes.rows[0];
 
-    // 3. Insert new beneficiary with database uniqueness constraint guard
-    try {
-      const insertRes = await this.pool.query(
+        if (existing.status === 'ACTIVE') {
+          const err: any = new Error('CONFLICT: Beneficiary already exists for this currency and account identifier');
+          err.statusCode = 409;
+          throw err;
+        }
+
+        // If previously soft-deleted, reactivate and update fields
+        const reactivatedRes = await client.query(
+          `UPDATE beneficiaries
+           SET name = $1, type = $2, bank_name = $3, country = $4, status = 'ACTIVE', updated_at = NOW()
+           WHERE id = $5 AND user_id = $6
+           RETURNING *;`,
+          [name, type, bankName, country, existing.id, userId]
+        );
+
+        await auditService.log({ userId, action: 'BENEFICIARY_REACTIVATED', payload: { beneficiaryId: existing.id } }, client);
+        await client.query('COMMIT;');
+        this.logger.log(`Reactivated previously inactive beneficiary: ${existing.id}`, 'BeneficiaryService');
+        return { beneficiary: BeneficiaryResponseDto.fromEntity(reactivatedRes.rows[0]) };
+      }
+
+      const insertRes = await client.query(
         `INSERT INTO beneficiaries (
            id, user_id, name, type, account_identifier, country, currency, bank_name, status, created_at, updated_at
          ) VALUES (
@@ -145,9 +150,12 @@ export class BeneficiaryService {
       );
 
       const created = insertRes.rows[0];
+      await auditService.log({ userId, action: 'BENEFICIARY_CREATED', payload: { beneficiaryId: created.id } }, client);
+      await client.query('COMMIT;');
       this.logger.log(`Created beneficiary ${created.id} for user ${userId}`, 'BeneficiaryService');
       return { beneficiary: BeneficiaryResponseDto.fromEntity(created) };
     } catch (err: any) {
+      await client.query('ROLLBACK;');
       if (err.code === '23505') {
         // Unique constraint violation (race condition / concurrent duplicate request)
         const conflictErr: any = new Error('CONFLICT: Beneficiary already exists for this currency and account identifier');
@@ -155,6 +163,8 @@ export class BeneficiaryService {
         throw conflictErr;
       }
       throw err;
+    } finally {
+      client.release();
     }
   }
 

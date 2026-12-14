@@ -6,6 +6,17 @@ import { RateLimiterService } from '../src/auth/services/rate-limiter.service.js
 import { RegisterDto } from '../src/auth/dto/register.dto.js';
 import { LoginDto } from '../src/auth/dto/login.dto.js';
 import { RefreshTokenDto } from '../src/auth/dto/refresh-token.dto.js';
+import { resolveJwtSecret } from '../src/config/jwt-secret.js';
+
+test('JWT configuration requires an explicit key outside development and test', () => {
+  assert.throws(() => resolveJwtSecret('', 'production'), /JWT_SECRET/);
+  assert.throws(() => resolveJwtSecret('short', 'staging'), /JWT_SECRET/);
+  const configuredKey = 'a'.repeat(32);
+  assert.equal(resolveJwtSecret(configuredKey, 'production'), configuredKey);
+  const localKey = resolveJwtSecret('', 'development');
+  assert.match(localKey, /^[0-9a-f]{64}$/);
+  assert.equal(resolveJwtSecret('', 'development'), localKey);
+});
 
 test('PasswordService: Argon2id hashes and verifies passwords correctly', async () => {
   const passwordService = new PasswordService();

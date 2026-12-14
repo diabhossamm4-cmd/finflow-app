@@ -138,13 +138,21 @@ cd ../mobile && npm install
 
 ### 2. Configure Environment Variables
 
-**Backend (`backend/.env`):**
-```env
-PORT=3000
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/finflow?schema=public"
-JWT_SECRET="your-super-secret-jwt-key-min-32-chars-long"
-JWT_REFRESH_SECRET="your-super-secret-refresh-key-min-32-chars-long"
+**Backend environment:**
+
+Export these settings in the shell that starts the backend and runs migrations and tests. Use a database reserved for tests when running the test suites.
+
+```bash
+export PORT=3000
+export PGHOST=127.0.0.1
+export PGPORT=5432
+export PGUSER=your_postgresql_user
+export PGDATABASE=finflow_test_db
 ```
+
+Set `NODE_ENV=production` and `JWT_SECRET` in the backend process environment before starting a shared deployment.
+Outside development and test, the backend requires a configured key of at least 32 characters.
+Local runs without this setting generate a process-specific key, so existing access tokens become invalid when the server restarts.
 
 **Mobile (`mobile/.env`):**
 ```env
@@ -153,10 +161,19 @@ EXPO_PUBLIC_TIMEOUT_MS=15000
 ```
 
 ### 3. Initialize Database
+
+From the repository root, create the configured local test database once and apply the checked-in PostgreSQL migrations in order.
+
 ```bash
-cd backend
-npx prisma migrate dev --name init
+(
+  createdb "$PGDATABASE" || exit 1
+  for migration in backend/prisma/migrations/*/migration.sql; do
+    psql -X -v ON_ERROR_STOP=1 -f "$migration" || exit 1
+  done
+)
 ```
+
+For an existing database, apply only migrations that are pending for that database.
 
 ### 4. Run Development Servers
 

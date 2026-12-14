@@ -12,6 +12,7 @@ import { WalletService } from '../src/wallet/services/wallet.service.js';
 import { TransferService } from '../src/transfer/services/transfer.service.js';
 import { TransferController } from '../src/transfer/controllers/transfer.controller.js';
 import { JwtAuthGuard } from '../src/auth/guards/jwt-auth.guard.js';
+import { NotificationsService } from '../src/notifications/services/notifications.service.js';
 
 // Dedicated FinFlow test database configuration
 const DB_CONFIG = {
@@ -344,12 +345,21 @@ test('Real PostgreSQL: 8. Insufficient funds fails with 422 and does NOT alter b
   assert.equal(postBalanceRes.rows[0].amount_cents, prevAmount);
 
   // Verify Transfer Failed notification was created for Alice
+  await assert.rejects(
+    transferController.transfer({ beneficiary_id: aliceBobBenId, currency: 'USD', amount_cents: 500000, pin: '1111' }, req),
+    { message: 'INSUFFICIENT_FUNDS' }
+  );
   const notifRes = await pool.query(
-    `SELECT * FROM notifications WHERE user_id = $1 AND title = 'Transfer Failed' ORDER BY created_at DESC LIMIT 1;`,
-    [alice.id]
+    `SELECT * FROM notifications WHERE user_id = $1 AND event_key = $2;`,
+    [alice.id, `transfer_failed_${req.headers['Idempotency-Key']}`]
   );
   assert.equal(notifRes.rows.length, 1, 'Transfer Failed notification must be created');
   assert.ok(notifRes.rows[0].message.includes('Insufficient balance'));
+  const failures = await pool.query(
+    `SELECT COUNT(*) FROM audit_logs WHERE user_id = $1 AND action = 'TRANSFER_FAILED';`,
+    [alice.id]
+  );
+  assert.equal(failures.rows[0].count, '1');
 });
 
 test('Real PostgreSQL: 9. Self-transfer is strictly rejected with 400 Bad Request', async () => {
@@ -713,4 +723,48 @@ test('Real PostgreSQL: 22. Concurrent same-user requests with the SAME key creat
   // Alice balance decreases by exactly 1 transfer (1000 amount + 50 fee = 1050 cents)
   const balAfter = await pool.query('SELECT amount_cents FROM wallet_balances WHERE wallet_id = $1 AND currency = $2;', [aliceWalletId, 'USD']);
   assert.equal(BigInt(balBefore.rows[0].amount_cents) - BigInt(balAfter.rows[0].amount_cents), 1050n);
+
+  const transferId = results[0].transfer.id;
+  const notifications = await pool.query(`SELECT user_id, event_key, metadata FROM notifications WHERE event_key = ANY($1);`, [
+    [`transfer_out_${transferId}`, `transfer_in_${transferId}`]
+  ]);
+  assert.equal(notifications.rows.length, 2);
+  assert.ok(notifications.rows.some((row) => row.user_id === alice.id && row.event_key === `transfer_out_${transferId}`));
+  assert.ok(notifications.rows.some((row) => row.user_id === bob.id && row.event_key === `transfer_in_${transferId}`));
+  for (const { metadata } of notifications.rows) assert.deepEqual(metadata, { transferId });
+});
+
+test('Real PostgreSQL: a notification failure rolls back settlement and the same key can be retried', async (t) => {
+  const notifications = new NotificationsService(pool);
+  const createNotification = notifications.createNotification.bind(notifications);
+  t.mock.method(notifications, 'createNotification', async (userId, params, client) => {
+    if (userId === bob.id) throw new Error('Simulated failure writing the incoming notification');
+    return createNotification(userId, params, client);
+  });
+
+  const transferWithFailure = new TransferService(pool, ledgerService, passwordService, undefined, undefined, notifications);
+  const payload = { beneficiary_id: aliceBobBenId, currency: 'USD', amount_cents: 1000, pin: '1111' };
+  const key = `notification_failure_${crypto.randomUUID()}`;
+
+  const getSnapshot = async () => (await pool.query(
+    `SELECT (SELECT amount_cents FROM wallet_balances WHERE wallet_id = $1 AND currency = 'USD') AS sender_balance,
+            (SELECT amount_cents FROM wallet_balances WHERE wallet_id = $2 AND currency = 'USD') AS receiver_balance,
+            (SELECT COUNT(*) FROM notifications WHERE user_id IN ($3, $4)) AS notifications,
+            (SELECT COUNT(*) FROM idempotency_records WHERE user_id = $3 AND key = $5) AS idempotency_records,
+            (SELECT COUNT(*) FROM transfers WHERE user_id = $3 AND idempotency_key = $5) AS transfers;`,
+    [aliceWalletId, bobWalletId, alice.id, bob.id, key]
+  )).rows[0];
+
+  const before = await getSnapshot();
+  await assert.rejects(transferWithFailure.executeTransfer(alice.id, payload, key), /Simulated failure/);
+  assert.deepEqual(await getSnapshot(), before);
+
+  const result = await transferService.executeTransfer(alice.id, payload, key);
+  assert.equal(result.success, true);
+  const afterRetry = await getSnapshot();
+  assert.equal(afterRetry.transfers, '1');
+  assert.equal(afterRetry.idempotency_records, '1');
+  assert.equal(BigInt(before.sender_balance) - BigInt(afterRetry.sender_balance), 1050n);
+  assert.equal(BigInt(afterRetry.receiver_balance) - BigInt(before.receiver_balance), 1000n);
+  assert.equal(BigInt(afterRetry.notifications) - BigInt(before.notifications), 2n);
 });

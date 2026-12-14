@@ -32,11 +32,11 @@ export const Input: React.FC<InputProps> = ({
       </View>
 
       <View
-        className={`flex-row items-center bg-white dark:bg-slate-900/90 rounded-2xl border px-4 py-0.5 shadow-sm dark:shadow-none transition-all ${
+        className={`flex-row items-center bg-white dark:bg-slate-900/90 rounded-2xl border px-4 py-0.5 shadow-sm dark:shadow-none ${
           error
             ? 'border-rose-500/80 bg-rose-50/50 dark:bg-rose-500/5'
             : isFocused
-            ? 'border-indigo-500 ring-2 ring-indigo-500/20'
+            ? 'border-indigo-500'
             : 'border-slate-200 dark:border-slate-800'
         }`}
       >

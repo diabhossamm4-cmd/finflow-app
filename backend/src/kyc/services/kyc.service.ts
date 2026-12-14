@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { KycLimitService } from './kyc-limit.service.js';
 import { KycSubmitDto } from '../dto/kyc-submit.dto.js';
 import { KycStatusResponseDto } from '../dto/kyc-status-response.dto.js';
@@ -82,7 +83,7 @@ export class KycService {
 
       // Lock user row
       const userRes = await client.query(
-        `SELECT id, email, kyc_status FROM users WHERE id = $1 FOR UPDATE;`,
+        `SELECT id, email, kyc_status FROM users WHERE id = $1 FOR NO KEY UPDATE;`,
         [userId]
       );
 
@@ -121,27 +122,14 @@ export class KycService {
         ]
       );
 
-      // In-app Notification for KYC Approval
-      await client.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (
-           gen_random_uuid(),
-           $1,
-           $2,
-           'SECURITY',
-           'KYC Verification Approved',
-           'Your identity verification has been approved. Your account limits have been upgraded to Tier 2 ($10,000.00 / day).',
-           $3,
-           false,
-           NOW()
-         )
-         ON CONFLICT (user_id, event_key) DO NOTHING;`,
-        [
-          userId,
-          `kyc_verified_${userId}`,
-          JSON.stringify({ documentType, kycStatus: KycStatus.VERIFIED, tier: 2 })
-        ]
-      );
+      if (userRes.rows[0].kyc_status !== KycStatus.VERIFIED) {
+        await client.query(
+          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+           VALUES (gen_random_uuid(), $1, $2, 'SECURITY', 'KYC Verification Approved',
+                   'Your identity verification has been approved.', $3, false, NOW());`,
+          [userId, `kyc_verified_${randomUUID()}`, JSON.stringify({ kycStatus: KycStatus.VERIFIED })]
+        );
+      }
 
       await client.query('COMMIT;');
 
@@ -177,74 +165,73 @@ export class KycService {
       throw err;
     }
 
-    const updateRes = await this.pool.query(
-      `UPDATE users
-       SET kyc_status = $1,
-           updated_at = NOW()
-       WHERE id = $2
-       RETURNING id, email, kyc_status, updated_at;`,
-      [cleanStatus, userId]
-    );
+    const client = await this.pool.connect();
+    try {
+      await client.query('BEGIN;');
+      const userRes = await client.query(
+        `SELECT kyc_status, updated_at FROM users WHERE id = $1 FOR NO KEY UPDATE;`,
+        [userId]
+      );
+      const user = userRes.rows[0];
+      if (!user) {
+        const err: any = new Error('NOT_FOUND: User not found');
+        err.statusCode = 404;
+        throw err;
+      }
 
-    if (updateRes.rows.length === 0) {
-      const err: any = new Error('NOT_FOUND: User not found');
-      err.statusCode = 404;
+      let updatedAt = user.updated_at;
+      if (cleanStatus !== user.kyc_status) {
+        const updateRes = await client.query(
+          `UPDATE users SET kyc_status = $1, updated_at = NOW()
+           WHERE id = $2 RETURNING updated_at;`,
+          [cleanStatus, userId]
+        );
+        updatedAt = updateRes.rows[0].updated_at;
+
+        await client.query(
+          `INSERT INTO audit_logs (id, user_id, action, payload, timestamp)
+           VALUES (gen_random_uuid(), $1, 'KYC_STATUS_UPDATED', $2, NOW());`,
+          [userId, JSON.stringify({ previousStatus: user.kyc_status, newStatus: cleanStatus, notes: notes || null })]
+        );
+
+        const statusCopy: Record<string, { title: string; message: string }> = {
+          VERIFIED: {
+            title: 'KYC Verification Approved',
+            message: 'Your identity verification has been approved.'
+          },
+          REJECTED: {
+            title: 'KYC Verification Rejected',
+            message: 'Your identity verification could not be approved. Review your details and resubmit.'
+          },
+          PENDING: {
+            title: 'KYC Under Review',
+            message: 'Your identity verification is under review.'
+          },
+          NOT_STARTED: {
+            title: 'KYC Status Updated',
+            message: 'You can start identity verification from your profile.'
+          }
+        };
+        const { title, message } = statusCopy[cleanStatus];
+        await client.query(
+          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+           VALUES (gen_random_uuid(), $1, $2, 'SECURITY', $3, $4, $5, false, NOW());`,
+          [userId, `kyc_admin_${randomUUID()}`, title, message, JSON.stringify({ kycStatus: cleanStatus })]
+        );
+      }
+
+      await client.query('COMMIT;');
+      return {
+        status: cleanStatus,
+        kyc_status: cleanStatus,
+        tier: resolveKycTier(cleanStatus),
+        updatedAt
+      };
+    } catch (err) {
+      await client.query('ROLLBACK;');
       throw err;
+    } finally {
+      client.release();
     }
-
-    await this.pool.query(
-      `INSERT INTO audit_logs (id, user_id, action, payload, timestamp)
-       VALUES (gen_random_uuid(), $1, 'KYC_STATUS_UPDATED', $2, NOW());`,
-      [userId, JSON.stringify({ newStatus: cleanStatus, notes: notes || null })]
-    );
-
-    // In-app Notification for admin status changes
-    if (cleanStatus === KycStatus.VERIFIED) {
-      await this.pool.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (
-           gen_random_uuid(),
-           $1,
-           $2,
-           'SECURITY',
-           'KYC Verification Approved',
-           'Your identity verification has been approved. Your account limits have been upgraded to Tier 2 ($10,000.00 / day).',
-           $3,
-           false,
-           NOW()
-         )
-         ON CONFLICT (user_id, event_key) DO NOTHING;`,
-        [userId, `kyc_admin_verified_${userId}_${Date.now()}`, JSON.stringify({ kycStatus: cleanStatus, notes: notes || null })]
-      ).catch(() => {});
-    } else if (cleanStatus === KycStatus.REJECTED) {
-      await this.pool.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (
-           gen_random_uuid(),
-           $1,
-           $2,
-           'SECURITY',
-           'KYC Verification Rejected',
-           $3,
-           $4,
-           false,
-           NOW()
-         )
-         ON CONFLICT (user_id, event_key) DO NOTHING;`,
-        [
-          userId,
-          `kyc_rejected_${userId}_${Date.now()}`,
-          `Your identity verification could not be approved: ${notes || 'Please verify your document details and resubmit.'}`,
-          JSON.stringify({ kycStatus: cleanStatus, notes: notes || null })
-        ]
-      ).catch(() => {});
-    }
-
-    return {
-      status: cleanStatus,
-      kyc_status: cleanStatus,
-      tier: resolveKycTier(cleanStatus),
-      updatedAt: updateRes.rows[0].updated_at
-    };
   }
 }

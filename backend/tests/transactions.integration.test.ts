@@ -55,6 +55,8 @@ const transferService = new TransferService(
 const transactionsService = new TransactionsService(pool);
 const transactionsController = new TransactionsController(transactionsService);
 
+test.after(() => pool.end());
+
 test('Unified Transactions: 1. Unauthenticated request throws 401 Unauthorized', async () => {
   await assert.rejects(
     async () => {
@@ -202,6 +204,12 @@ test('Unified Transactions: 2. End-to-end lifecycle (Deposit, Exchange, Transfer
   assert.equal(outTx.reference, 'Lunch Split');
   assert.equal(outTx.metadata?.counterpartyName, 'Bob Smith');
 
+  const auditEvents = await pool.query(`SELECT action FROM audit_logs WHERE user_id = $1;`, [aliceId]);
+  const recordedActions = new Set(auditEvents.rows.map(({ action }) => action));
+  for (const action of ['USER_REGISTERED', 'EXCHANGE_CREATED', 'EXCHANGE_COMPLETED', 'BENEFICIARY_CREATED', 'TRANSFER_CREATED', 'TRANSFER_COMPLETED']) {
+    assert.ok(recordedActions.has(action), `Expected audit action ${action}`);
+  }
+
   // Check Bob's transactions: Bob has 1 INCOMING TRANSFER from Alice!
   const bobTransactions = await transactionsController.list(bobReq);
   assert.equal(bobTransactions.transactions.length, 1);
@@ -265,6 +273,14 @@ test('Unified Transactions: 2. End-to-end lifecycle (Deposit, Exchange, Transfer
   const completedOnly = await transactionsController.list(aliceReq, undefined, undefined, undefined, 'COMPLETED');
   assert.equal(completedOnly.transactions.length, 3);
 
+  const filteredTransfer = await transactionsController.list(aliceReq, {
+    type: 'TRANSFER', currency: 'USD', status: 'COMPLETED', limit: '1'
+  });
+  assert.deepEqual(filteredTransfer.transactions.map((transaction) => transaction.id), [outTx.id]);
+  assert.equal(filteredTransfer.pagination.total, 1);
+  const failedOnly = await transactionsController.list(aliceReq, { status: 'FAILED' });
+  assert.deepEqual(failedOnly.transactions, []);
+
   // 7. Pagination Tests
   const page1 = await transactionsController.list(
     aliceReq,
@@ -302,4 +318,23 @@ test('Unified Transactions: 2. End-to-end lifecycle (Deposit, Exchange, Transfer
   for (const id of page2Ids) {
     assert.equal(page1Ids.includes(id), false, 'Pagination must have zero duplicate items across pages');
   }
+
+  // Historical failed attempts can have identical timestamps and no ledger postings.
+  const olderAttemptIds = [crypto.randomUUID(), crypto.randomUUID()].sort().reverse();
+  await pool.query(
+    `INSERT INTO transfers (id, user_id, beneficiary_id, source_currency, target_currency,
+                            source_amount_cents, fee_cents, target_amount_cents, exchange_rate, status, created_at)
+     SELECT attempt_id, $2, $3, 'USD', 'USD', 100, 50, 100, 1, 'FAILED', NOW() - INTERVAL '1 day'
+     FROM unnest($1::uuid[]) AS attempts(attempt_id);`,
+    [olderAttemptIds, aliceId, bobBeneficiary.id]
+  );
+  for (const [offset, id] of olderAttemptIds.entries()) {
+    const failedPage = await transactionsController.list(aliceReq, {
+      type: 'TRANSFER', currency: 'USD', status: 'FAILED', limit: '1', offset: String(offset)
+    });
+    assert.deepEqual(failedPage.transactions.map((transaction) => transaction.id), [id]);
+    assert.equal(failedPage.pagination.total, 2);
+  }
+  const recipientFailed = await transactionsController.list(bobReq, { status: 'FAILED' });
+  assert.deepEqual(recipientFailed.transactions, []);
 });

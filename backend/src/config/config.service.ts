@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { resolveJwtSecret } from './jwt-secret.js';
 
 export interface AppConfig {
   port: number;
   environment: 'development' | 'production' | 'test';
-  databaseUrl: string;
   jwtSecret: string;
   idempotencyTtlSeconds: number;
 }
@@ -16,8 +16,7 @@ export class ConfigService {
     this.config = {
       port: parseInt(process.env.PORT || '3000', 10),
       environment: (process.env.NODE_ENV as any) || 'development',
-      databaseUrl: process.env.DATABASE_URL || 'postgresql://finflow:secret@localhost:5432/finflow_prod?schema=public',
-      jwtSecret: process.env.JWT_SECRET || 'finflow-production-fallback-secret-key-32chars',
+      jwtSecret: resolveJwtSecret(),
       idempotencyTtlSeconds: parseInt(process.env.IDEMPOTENCY_TTL_SECONDS || '120', 10) // 2 minutes default TTL
     };
   }

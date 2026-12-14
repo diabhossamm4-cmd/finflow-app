@@ -4,10 +4,18 @@ import {
   parseMinorUnits,
   formatMinorUnits,
   calculateBasisPointsFee,
+  calculateTransferFee,
   addMoney,
   subtractMoney,
   compareMoney
 } from '../src/utils/money.js';
+
+test('Transfer review uses the minimum fee and rounds half-up at the boundary', () => {
+  assert.equal(calculateTransferFee(1000n), 50n);
+  assert.equal(calculateTransferFee(10099n), 50n);
+  assert.equal(calculateTransferFee(10100n), 51n);
+  assert.equal(calculateTransferFee(15000n), 75n);
+});
 
 test('Money Engine: parseMinorUnits parses valid decimal strings into BigInt minor units', () => {
   assert.equal(parseMinorUnits('100.00'), 10000n);

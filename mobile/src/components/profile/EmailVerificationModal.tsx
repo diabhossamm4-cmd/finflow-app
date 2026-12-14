@@ -37,7 +37,7 @@ export function EmailVerificationModal({
     try {
       const res = await EmailVerificationApi.requestVerification();
       setIsSent(true);
-      setFeedback({ message: res.message || 'Verification code sent to your email', isError: false });
+      setFeedback({ message: res.message || 'Verification code requested', isError: false });
     } catch (err: any) {
       setFeedback({ message: err.message || 'Failed to send verification code', isError: true });
     } finally {
@@ -101,7 +101,7 @@ export function EmailVerificationModal({
           </View>
 
           <Text className="text-slate-500 dark:text-slate-400 text-xs mb-4 leading-relaxed">
-            We will send a single-use 6-digit verification code to <Text className="font-bold text-slate-800 dark:text-slate-200">{userEmail}</Text>.
+            Request a single-use 6-digit code to verify <Text className="font-bold text-slate-800 dark:text-slate-200">{userEmail}</Text>.
           </Text>
 
           {feedback && (

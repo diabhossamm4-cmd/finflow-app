@@ -6,6 +6,8 @@ import { PasswordService } from '../../auth/services/password.service.js';
 import { SYSTEM_ACCOUNTS } from '../../ledger/ledger.constants.js';
 import { StructuredLogger } from '../../common/logger/structured-logger.service.js';
 import { KycLimitService } from '../../kyc/services/kyc-limit.service.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
+import { AuditService } from '../../common/audit/audit.service.js';
 
 /**
  * Transfer Processing Architecture:
@@ -48,7 +50,9 @@ export class TransferService {
     private readonly ledgerService: PostgresLedgerService,
     private readonly passwordService: PasswordService,
     private readonly logger: StructuredLogger = new StructuredLogger(),
-    private readonly kycLimitService: KycLimitService = new KycLimitService(pool)
+    private readonly kycLimitService: KycLimitService = new KycLimitService(pool),
+    private readonly notificationsService: NotificationsService = new NotificationsService(pool),
+    private readonly auditService: AuditService = new AuditService(pool)
   ) {
     this.logger.setContext('TransferService');
   }
@@ -296,11 +300,14 @@ export class TransferService {
     try {
       await client.query('BEGIN;');
 
-      // 11a. User Row Lock (Prevents FK share-lock deadlocks and ensures atomic transaction limit serialization)
+      // Serialize the sender’s limits while allowing foreign-key checks from incoming transfers.
       await client.query(
-        `SELECT id, kyc_status FROM users WHERE id = $1 FOR UPDATE;`,
+        `SELECT id, kyc_status FROM users WHERE id = $1 FOR NO KEY UPDATE;`,
         [senderUserId]
       );
+
+      // Preserve the sender lock when rolling back a rejected attempt to record its notification.
+      await client.query('SAVEPOINT transfer_attempt;');
 
       // 11b. Atomic Idempotency Row Lock with SELECT ... FOR UPDATE
       await client.query(
@@ -455,6 +462,8 @@ export class TransferService {
       );
 
       const createdTransfer = transferRes.rows[0];
+      await this.auditService.log({ userId: senderUserId, action: 'TRANSFER_CREATED', payload: { transferId } }, client);
+      await this.auditService.log({ userId: senderUserId, action: 'TRANSFER_COMPLETED', payload: { transferId } }, client);
 
       // 11h. Retrieve Sender's Updated Balances across all currencies
       const balancesRes = await client.query(
@@ -483,35 +492,25 @@ export class TransferService {
         [JSON.stringify(responsePayload), senderUserId, cleanIdempotencyKey]
       );
 
-      await client.query('COMMIT;');
-
-      // 11j. Post-Commit In-App Notifications (Outbound and Inbound)
-      const formattedAmount = `${amountCents / 100n}.${(amountCents % 100n).toString().padStart(2, '0')}`;
-      this.pool.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Transfer Sent', $3, $4, false, NOW())
-         ON CONFLICT (user_id, event_key) DO NOTHING;`,
-        [
-          senderUserId,
-          `transfer_out_${transferId}`,
-          `Sent ${formattedAmount} ${currency} to ${beneficiary.name}.`,
-          JSON.stringify({ transferId, currency, amountCents: amountCents.toString(), beneficiaryName: beneficiary.name })
-        ]
-      ).catch(() => {});
+      await this.notificationsService.createNotification(senderUserId, {
+        eventKey: `transfer_out_${transferId}`,
+        type: 'TRANSACTION',
+        title: 'Transfer Sent',
+        message: 'Your transfer was completed.',
+        metadata: { transferId }
+      }, client);
 
       if (isInternal && receiverUserId) {
-        this.pool.query(
-          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-           VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Money Received', $3, $4, false, NOW())
-           ON CONFLICT (user_id, event_key) DO NOTHING;`,
-          [
-            receiverUserId,
-            `transfer_in_${transferId}`,
-            `Received ${formattedAmount} ${currency} from FinFlow transfer.`,
-            JSON.stringify({ transferId, currency, amountCents: amountCents.toString(), senderUserId })
-          ]
-        ).catch(() => {});
+        await this.notificationsService.createNotification(receiverUserId, {
+          eventKey: `transfer_in_${transferId}`,
+          type: 'TRANSACTION',
+          title: 'Money Received',
+          message: 'You received a FinFlow transfer.',
+          metadata: { transferId }
+        }, client);
       }
+
+      await client.query('COMMIT;');
 
       this.logger.log(
         `Transfer ${transferId} executed successfully: ${amountCents} ${currency} (+ ${feeCents} fee) from ${senderUserId} to ${beneficiary.name}`,
@@ -520,47 +519,42 @@ export class TransferService {
 
       return responsePayload;
     } catch (err: any) {
-      await client.query('ROLLBACK;');
-
-      // If unique constraint was hit because concurrent request just committed
-      if (err.code === '23505') {
-        const winnerRes = await this.pool.query(
-          `SELECT response_body FROM idempotency_records WHERE user_id = $1 AND key = $2 AND status = 'COMPLETED';`,
-          [senderUserId, cleanIdempotencyKey]
-        );
-        if (winnerRes.rows.length > 0 && winnerRes.rows[0].response_body) {
-          const body = winnerRes.rows[0].response_body;
-          return typeof body === 'string' ? JSON.parse(body) : body;
+      if (err.message === 'INSUFFICIENT_FUNDS' || err.code === 'KYC_LIMIT_EXCEEDED') {
+        try {
+          await client.query('ROLLBACK TO SAVEPOINT transfer_attempt;');
+          const insufficientFunds = err.message === 'INSUFFICIENT_FUNDS';
+          const failureNotification = await this.notificationsService.createNotification(senderUserId, {
+            eventKey: `transfer_failed_${cleanIdempotencyKey}`,
+            type: 'TRANSACTION',
+            title: 'Transfer Failed',
+            message: insufficientFunds
+              ? 'Insufficient balance to complete the transfer.'
+              : 'The transfer exceeds your account limit.'
+          }, client);
+          if (failureNotification) {
+            await this.auditService.log({
+              userId: senderUserId,
+              action: 'TRANSFER_FAILED',
+              payload: { reason: insufficientFunds ? 'INSUFFICIENT_FUNDS' : 'KYC_LIMIT_EXCEEDED' }
+            }, client);
+          }
+          await client.query('COMMIT;');
+        } catch (notificationError) {
+          await client.query('ROLLBACK;');
+          throw notificationError;
         }
-      }
+      } else {
+        await client.query('ROLLBACK;');
 
-      // Clean up in-flight idempotency record on error so future valid retries are possible
-      try {
-        await this.pool.query(
-          `DELETE FROM idempotency_records WHERE user_id = $1 AND key = $2 AND status = 'PROCESSING';`,
-          [senderUserId, cleanIdempotencyKey]
-        );
-      } catch {
-        // Ignore secondary idempotency cleanup errors
-      }
-
-      // Record Transfer Failed notification for sender on business validation / limit failures
-      if (err.statusCode === 422 || err.message?.includes('INSUFFICIENT_FUNDS') || err.message?.includes('LIMIT_EXCEEDED')) {
-        const formattedAmount = `${amountCents / 100n}.${(amountCents % 100n).toString().padStart(2, '0')}`;
-        const failureReason = err.message === 'INSUFFICIENT_FUNDS'
-          ? 'Insufficient balance to complete the transfer'
-          : (err.message || 'Transaction limit exceeded');
-        this.pool.query(
-          `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-           VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Transfer Failed', $3, $4, false, NOW())
-           ON CONFLICT (user_id, event_key) DO NOTHING;`,
-          [
-            senderUserId,
-            `transfer_failed_${cleanIdempotencyKey}`,
-            `Transfer of ${formattedAmount} ${currency} to ${beneficiary.name} failed: ${failureReason}.`,
-            JSON.stringify({ currency, amountCents: amountCents.toString(), beneficiaryName: beneficiary.name, reason: failureReason })
-          ]
-        ).catch(() => {});
+        if (err.code === '23505') {
+          const winner = await client.query(
+            `SELECT response_body FROM idempotency_records
+             WHERE user_id = $1 AND key = $2 AND request_hash = $3 AND status = 'COMPLETED';`,
+            [senderUserId, cleanIdempotencyKey, requestHash]
+          );
+          const body = winner.rows[0]?.response_body;
+          if (body) return typeof body === 'string' ? JSON.parse(body) : body;
+        }
       }
 
       throw err;

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
+  Keyboard,
   View,
   Text,
   ScrollView,
@@ -105,6 +106,7 @@ export default function ExchangeScreen() {
 
   // 1. Request FX Quote
   const handleGetQuote = async () => {
+    Keyboard.dismiss();
     setValidationError(null);
     setApiError(null);
     setKycErrorDetails(null);
@@ -183,6 +185,8 @@ export default function ExchangeScreen() {
       >
         <ScrollView
           contentContainerClassName="p-4 sm:px-6 md:px-8 pb-14 max-w-4xl mx-auto w-full"
+          keyboardDismissMode="on-drag"
+          keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
@@ -197,7 +201,10 @@ export default function ExchangeScreen() {
 
           {successResult ? (
             /* Success View */
-            <View className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 items-center border border-emerald-500/30 shadow-sm dark:shadow-xl">
+            <View
+              key="exchange-success"
+              className="bg-white dark:bg-slate-900 rounded-3xl p-6 sm:p-7 items-center border border-emerald-500/30 shadow-sm"
+            >
               {/* 3D Success Animated Badge */}
               <Success3DBadge size={74} icon="checkmark" color="#10B981" />
               <Text className="text-slate-900 dark:text-white text-2xl font-black tracking-tight mb-1 text-center">
@@ -249,7 +256,7 @@ export default function ExchangeScreen() {
             </View>
           ) : (
             /* Exchange Converter Widget */
-            <View>
+            <View key="exchange-form">
               {/* You Send Container */}
               <View className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-5 mb-2 shadow-sm">
                 <View className="flex-row justify-between items-center mb-3">
@@ -278,9 +285,9 @@ export default function ExchangeScreen() {
                           }
                           setActiveQuote(null);
                         }}
-                        className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
+                        className={`flex-1 py-2.5 rounded-xl border items-center ${
                           isSelected
-                            ? 'bg-indigo-600 border-indigo-600 shadow-sm'
+                            ? 'bg-indigo-600 border-indigo-600'
                             : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
                         }`}
                       >
@@ -345,9 +352,9 @@ export default function ExchangeScreen() {
                           setToCurrency(curr.code);
                           setActiveQuote(null);
                         }}
-                        className={`flex-1 py-2.5 rounded-xl border items-center transition-all ${
+                        className={`flex-1 py-2.5 rounded-xl border items-center ${
                           isSelected
-                            ? 'bg-emerald-600 border-emerald-600 shadow-sm'
+                            ? 'bg-emerald-600 border-emerald-600'
                             : isDisabled
                             ? 'bg-slate-100 dark:bg-slate-950 border-slate-200 dark:border-slate-900 opacity-40'
                             : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 active:bg-slate-100'
@@ -364,7 +371,7 @@ export default function ExchangeScreen() {
 
               {/* Informational KYC Daily Limit Indicator */}
               {kycLimits && (
-                <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-5 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm dark:shadow-none">
+                <View className="bg-white dark:bg-slate-900/90 rounded-2xl px-4 py-3 mb-5 border border-slate-200 dark:border-slate-800 flex-row justify-between items-center shadow-sm">
                   <View className="flex-row items-center flex-1 mr-2">
                     <Ionicons name="speedometer-outline" size={16} color="#6366F1" style={{ marginRight: 8 }} />
                     <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">
@@ -503,13 +510,15 @@ export default function ExchangeScreen() {
               {/* Primary Action Button */}
               {!activeQuote ? (
                 <Button
+                  key="get-quote-btn"
                   title="Get Guaranteed Quote"
                   isLoading={quoteMutation.isPending}
                   onPress={handleGetQuote}
-                  className="w-full mb-4 shadow-md shadow-indigo-600/30"
+                  className="w-full mb-4"
                 />
               ) : expiryStatus?.isExpired ? (
                 <Button
+                  key="expired-quote-btn"
                   title="Quote Expired • Request Fresh Quote"
                   variant="outline"
                   isLoading={quoteMutation.isPending}
@@ -517,13 +526,13 @@ export default function ExchangeScreen() {
                   className="w-full mb-4"
                 />
               ) : (
-                <View className="gap-3 mb-4">
+                <View key="confirm-convert-actions" className="gap-3 mb-4">
                   <Button
                     title="Confirm & Convert"
                     variant="primary"
                     isLoading={exchangeMutation.isPending}
                     onPress={handleExecuteExchange}
-                    className="w-full bg-emerald-600 active:bg-emerald-700 shadow-md shadow-emerald-600/30"
+                    className="w-full bg-emerald-600 active:bg-emerald-700"
                   />
                   <Button
                     title="Cancel"

@@ -15,8 +15,7 @@ export class EmailVerificationService {
   /**
    * Requests a single-use 6-digit email verification challenge.
    * Atomically locks the user record to serialize concurrent requests,
-   * enforces 60s cooldown and 5/15m window limits, and creates in-app notification
-   * for local/simulated account delivery.
+   * enforces 60s cooldown and 5/15m window limits, and dispatches through the delivery adapter.
    */
   async requestVerification(userId: string): Promise<{ success: boolean; message: string; expiresInSeconds: number }> {
     const client = await this.pool.connect();
@@ -86,7 +85,7 @@ export class EmailVerificationService {
       );
 
       // 5. Generate cryptographic 6-digit numeric code
-      const rawCode = crypto.randomInt(100000, 999999).toString();
+      const rawCode = crypto.randomInt(100000, 1000000).toString();
       const tokenHash = crypto.createHash('sha256').update(rawCode).digest('hex');
       const expiresInSeconds = 900; // 15 minutes TTL
 
@@ -98,30 +97,7 @@ export class EmailVerificationService {
       );
       const challengeId = challengeRes.rows[0].id;
 
-      // 6. Local delivery for simulated/dev accounts: In-App notification
-      await client.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (
-           gen_random_uuid(),
-           $1,
-           $2,
-           'SECURITY',
-           'Email Verification Code',
-           $3,
-           $4,
-           false,
-           NOW()
-         )
-         ON CONFLICT (user_id, event_key) DO NOTHING;`,
-        [
-          userId,
-          `email_code_${challengeId}`,
-          `Your FinFlow verification code is ${rawCode}. Valid for 15 minutes.`,
-          JSON.stringify({ challengeId, code: rawCode, channel: 'simulated_delivery' })
-        ]
-      );
-
-      // 7. Audit log (inside transaction)
+      // 6. Audit log (inside transaction)
       await this.auditService.log(
         {
           userId,
@@ -133,7 +109,7 @@ export class EmailVerificationService {
 
       await client.query('COMMIT;');
 
-      // 8. Dispatch via delivery adapter
+      // 7. Dispatch via delivery adapter
       await this.emailAdapter.sendVerificationEmail(user.email, rawCode);
 
       return {

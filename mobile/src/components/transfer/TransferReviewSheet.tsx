@@ -3,7 +3,7 @@ import { View, Text, Modal, ScrollView, TouchableOpacity } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '../common/Button';
 import { BeneficiaryDto } from '../../types/beneficiary.types';
-import { formatMinorUnits } from '../../utils/money';
+import { calculateTransferFee, formatMinorUnits } from '../../utils/money';
 
 interface TransferReviewSheetProps {
   visible: boolean;
@@ -26,7 +26,7 @@ export const TransferReviewSheet: React.FC<TransferReviewSheetProps> = ({
 }) => {
   if (!beneficiary) return null;
 
-  const formattedAmount = formatMinorUnits(amountCents, currency);
+  const feeCents = calculateTransferFee(amountCents);
   const isBank = beneficiary.type === 'BANK';
 
   return (
@@ -59,15 +59,29 @@ export const TransferReviewSheet: React.FC<TransferReviewSheetProps> = ({
             {/* Amount Banner */}
             <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-5 items-center mb-5 border border-slate-200 dark:border-slate-800">
               <Text className="text-slate-400 text-xs font-bold uppercase tracking-wider mb-1">
-                Total Transfer Amount
+                Total Debit
               </Text>
               <Text className="text-slate-900 dark:text-white text-3xl font-black tracking-tight">
-                {formattedAmount}
+                {formatMinorUnits(amountCents + feeCents, currency)}
               </Text>
             </View>
 
             {/* Transfer Breakdown */}
             <View className="bg-slate-50 dark:bg-slate-950/80 rounded-2xl p-4 mb-5 border border-slate-200 dark:border-slate-800">
+              <View className="flex-row justify-between mb-3">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Recipient Gets</Text>
+                <Text className="text-slate-900 dark:text-white text-xs font-bold">
+                  {formatMinorUnits(amountCents, currency)}
+                </Text>
+              </View>
+
+              <View className="flex-row justify-between mb-3">
+                <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Platform Fee</Text>
+                <Text className="text-slate-900 dark:text-white text-xs font-bold">
+                  {formatMinorUnits(feeCents, currency)}
+                </Text>
+              </View>
+
               <View className="flex-row justify-between mb-3">
                 <Text className="text-slate-500 dark:text-slate-400 text-xs font-medium">Recipient Name</Text>
                 <Text className="text-slate-900 dark:text-white text-xs font-bold">
@@ -106,12 +120,6 @@ export const TransferReviewSheet: React.FC<TransferReviewSheetProps> = ({
                 </View>
               ) : null}
 
-              {/* Informative Platform Notice */}
-              <View className="border-t border-slate-200 dark:border-slate-800 pt-2.5 mt-1">
-                <Text className="text-slate-500 dark:text-slate-400 text-[11px] leading-relaxed font-medium">
-                  🔒 Transaction secured with double-entry ledger lock and zero-knowledge PIN verification.
-                </Text>
-              </View>
             </View>
 
             {/* Action Buttons */}

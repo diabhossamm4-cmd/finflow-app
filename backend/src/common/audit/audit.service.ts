@@ -26,7 +26,8 @@ export class AuditService {
           entry.payload ? JSON.stringify(entry.payload) : null
         ]
       );
-    } catch {
+    } catch (error) {
+      if (client) throw error;
       // In audit logging, fail open to avoid blocking core financial transactions
     }
   }

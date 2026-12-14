@@ -28,29 +28,25 @@ export class NotificationsService {
     client?: any
   ): Promise<NotificationResponseDto | null> {
     const db = client || this.pool;
-    try {
-      const res = await db.query(
-        `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-         VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, false, NOW())
-         ON CONFLICT (user_id, event_key) DO NOTHING
-         RETURNING *;`,
-        [
-          userId,
-          params.eventKey,
-          params.type,
-          params.title,
-          params.message,
-          params.metadata ? JSON.stringify(params.metadata) : null
-        ]
-      );
+    const res = await db.query(
+      `INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
+       VALUES (gen_random_uuid(), $1, $2, $3, $4, $5, $6, false, NOW())
+       ON CONFLICT (user_id, event_key) DO NOTHING
+       RETURNING *;`,
+      [
+        userId,
+        params.eventKey,
+        params.type,
+        params.title,
+        params.message,
+        params.metadata ? JSON.stringify(params.metadata) : null
+      ]
+    );
 
-      if (res.rows.length === 0) {
-        return null;
-      }
-      return formatNotificationRow(res.rows[0]);
-    } catch {
+    if (res.rows.length === 0) {
       return null;
     }
+    return formatNotificationRow(res.rows[0]);
   }
 
   /**

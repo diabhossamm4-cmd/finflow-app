@@ -109,6 +109,7 @@ export class TransactionsService {
         WHERE b.type = 'INTERNAL'
           AND (b.account_identifier = $1::text OR b.account_identifier = (SELECT email FROM users WHERE id = $1::uuid))
           AND t.user_id != $1::uuid
+          AND t.status IN ('COMPLETED', 'REVERSED')
       ),
       all_transactions AS (
         SELECT * FROM user_deposits

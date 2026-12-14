@@ -158,12 +158,12 @@ export const PinPad: React.FC<PinPadProps> = ({
           return (
             <View
               key={index}
-              className={`w-5 h-5 rounded-full items-center justify-center ${
+              className={`w-5 h-5 rounded-full border items-center justify-center ${
                 displayError
-                  ? 'bg-rose-500 ring-4 ring-rose-500/25 shadow-md shadow-rose-500'
+                  ? 'bg-rose-500 border-rose-600'
                   : isFilled
-                  ? 'bg-indigo-600 dark:bg-indigo-500 ring-4 ring-indigo-500/30 shadow-md shadow-indigo-600'
-                  : 'bg-slate-200 dark:bg-slate-800 border border-slate-300 dark:border-slate-700'
+                  ? 'bg-indigo-600 border-indigo-700 dark:bg-indigo-500 dark:border-indigo-400'
+                  : 'bg-slate-200 dark:bg-slate-800 border-slate-300 dark:border-slate-700'
               }`}
             >
               {isFilled && !displayError && (

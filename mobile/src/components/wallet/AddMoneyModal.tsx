@@ -176,9 +176,9 @@ export const AddMoneyModal: React.FC<AddMoneyModalProps> = ({
                         accessibilityRole="button"
                         accessibilityLabel={`Select currency ${curr.code}`}
                         onPress={() => setSelectedCurrency(curr.code)}
-                        className={`flex-1 py-3 rounded-2xl items-center border transition-all ${
+                        className={`flex-1 py-3 rounded-2xl items-center border ${
                           isSelected
-                            ? 'bg-indigo-600 border-indigo-600 shadow-md shadow-indigo-600/30'
+                            ? 'bg-indigo-600 border-indigo-600'
                             : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700/80 active:bg-slate-200'
                         }`}
                       >

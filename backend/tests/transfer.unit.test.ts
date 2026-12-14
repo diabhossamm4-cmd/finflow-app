@@ -13,6 +13,8 @@ test('Transfer Unit: calculateTransferFee applies 0.5% with 50 cents minimum usi
 
   // $100.00 (10,000 cents): 0.5% = 50 cents == 50 cents min -> 50 cents
   assert.equal(calculateTransferFee(10000n), 50n);
+  assert.equal(calculateTransferFee(10099n), 50n);
+  assert.equal(calculateTransferFee(10100n), 51n);
 
   // $150.00 (15,000 cents): 0.5% = 75 cents -> 75 cents
   assert.equal(calculateTransferFee(15000n), 75n);

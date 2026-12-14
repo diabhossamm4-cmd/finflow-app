@@ -167,19 +167,19 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
       <View
         testID={testID}
         style={{ paddingTop: Math.max(topInset, 12) }}
-        className="bg-amber-500/15 border-b border-amber-500/30 px-4 pb-3"
+        className="bg-amber-50 dark:bg-amber-950 border-b border-amber-500/30 px-4 pb-3"
       >
         <View className="flex-row items-center justify-between">
           <View className="flex-1 pr-2">
-            <Text className="text-xs font-bold text-amber-300">
+            <Text className="text-sm font-bold text-amber-900 dark:text-amber-100">
               Pending {record.type} Reconciliation
             </Text>
-            <Text className="text-xs text-amber-200/80 mt-0.5">
+            <Text className="text-sm text-amber-900 dark:text-amber-100 mt-0.5">
               A previous {record.type.toLowerCase()} is unconfirmed. New transactions are paused.
             </Text>
           </View>
-          <View className="rounded-full bg-amber-500/20 px-2.5 py-1">
-            <Text className="font-mono text-[10px] font-semibold text-amber-300">
+          <View className="rounded-xl bg-amber-400/40 px-2.5 py-2">
+            <Text className="font-mono text-xs font-semibold text-amber-950 dark:text-amber-50">
               Key: {record.idempotencyKey.slice(0, 8)}...
             </Text>
           </View>
@@ -188,7 +188,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         {/* Deposit-specific interactive reconciliation action */}
         {record.type === 'DEPOSIT' && (
           <View className="mt-2.5 flex-row items-center justify-between pt-2 border-t border-amber-500/20">
-            <Text className="text-xs text-amber-300/90 flex-1 pr-2">
+            <Text className="text-xs text-amber-900 dark:text-amber-100 flex-1 pr-2">
               Deposit recorded on ledger. Tap to confirm and unlock account.
             </Text>
             <TouchableOpacity
@@ -199,7 +199,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
               disabled={isSubmitting}
               className="bg-amber-500/30 active:bg-amber-500/50 px-3 py-1.5 rounded-lg border border-amber-400/40"
             >
-              <Text className="text-xs font-bold text-amber-200">
+              <Text className="text-xs font-bold text-amber-950 dark:text-amber-50">
                 {isSubmitting ? 'Unlocking...' : 'Confirm & Unlock'}
               </Text>
             </TouchableOpacity>
@@ -209,7 +209,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
         {/* Transfer-specific interactive recovery action */}
         {record.type === 'TRANSFER' && (
           <View className="mt-2.5 flex-row items-center justify-between pt-2 border-t border-amber-500/20">
-            <Text className="text-xs text-amber-300/90 flex-1 pr-2">
+            <Text className="text-xs text-amber-900 dark:text-amber-100 flex-1 pr-2">
               Enter security PIN to safely verify and reconcile this transfer.
             </Text>
             <TouchableOpacity
@@ -219,7 +219,7 @@ export const RecoveryBanner: React.FC<RecoveryBannerProps> = ({
               onPress={handleOpenPinModal}
               className="bg-amber-500/30 active:bg-amber-500/50 px-3 py-1.5 rounded-lg border border-amber-400/40"
             >
-              <Text className="text-xs font-bold text-amber-200">
+              <Text className="text-xs font-bold text-amber-950 dark:text-amber-50">
                 Enter PIN
               </Text>
             </TouchableOpacity>

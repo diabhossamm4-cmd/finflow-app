@@ -82,10 +82,16 @@ export class ExchangeService {
     const quoteId = crypto.randomUUID();
 
     await this.pool.query(`
-      INSERT INTO exchange_quotes (
-        id, user_id, from_currency, to_currency, source_amount_cents,
-        exchange_rate, fee_cents, target_amount_cents, expires_at, used, created_at
-      ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, NOW());
+      WITH quote AS (
+        INSERT INTO exchange_quotes (
+          id, user_id, from_currency, to_currency, source_amount_cents,
+          exchange_rate, fee_cents, target_amount_cents, expires_at, used, created_at
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, false, NOW())
+        RETURNING id, user_id
+      )
+      INSERT INTO audit_logs (id, user_id, action, payload, timestamp)
+      SELECT gen_random_uuid(), user_id, 'EXCHANGE_CREATED', jsonb_build_object('quoteId', id), NOW()
+      FROM quote;
     `, [
       quoteId,
       userId,
@@ -138,9 +144,9 @@ export class ExchangeService {
     try {
       await client.query('BEGIN;');
 
-      // User Row Lock (Prevents FK share-lock deadlocks and ensures atomic transaction limit serialization)
+      // Serialize user limits while allowing foreign-key checks from incoming transfers.
       await client.query(
-        `SELECT id, kyc_status FROM users WHERE id = $1 FOR UPDATE;`,
+        `SELECT id, kyc_status FROM users WHERE id = $1 FOR NO KEY UPDATE;`,
         [userId]
       );
 
@@ -323,31 +329,19 @@ export class ExchangeService {
         `, [JSON.stringify(responsePayload), userId, idempotencyKey]);
       }
 
-      await client.query('COMMIT;');
-
-      // Post-Commit In-App Notification for Currency Exchange
-      const fmtSrc = `${sourceAmountBig / 100n}.${(sourceAmountBig % 100n).toString().padStart(2, '0')}`;
-      const fmtTgt = `${targetAmountBig / 100n}.${(targetAmountBig % 100n).toString().padStart(2, '0')}`;
-      this.pool.query(`
+      await client.query(`
         INSERT INTO notifications (id, user_id, event_key, type, title, message, metadata, read, created_at)
-        VALUES (
-          gen_random_uuid(),
-          $1,
-          $2,
-          'TRANSACTION',
-          'Currency Exchange Completed',
-          $3,
-          $4,
-          false,
-          NOW()
-        )
+        VALUES (gen_random_uuid(), $1, $2, 'TRANSACTION', 'Currency Exchange Completed',
+                'Your currency exchange was completed.', $3, false, NOW())
         ON CONFLICT (user_id, event_key) DO NOTHING;
-      `, [
-        userId,
-        `exchange_${quoteId}`,
-        `Converted ${fmtSrc} ${fromCurr} to ${fmtTgt} ${toCurr} at rate ${quote.exchange_rate}.`,
-        JSON.stringify({ quoteId, fromCurrency: fromCurr, toCurrency: toCurr, sourceAmountCents: sourceAmountBig.toString(), targetAmountCents: targetAmountBig.toString() })
-      ]).catch(() => {});
+      `, [userId, `exchange_${quoteId}`, JSON.stringify({ quoteId })]);
+
+      await client.query(`
+        INSERT INTO audit_logs (id, user_id, action, payload, timestamp)
+        VALUES (gen_random_uuid(), $1, 'EXCHANGE_COMPLETED', $2, NOW());
+      `, [userId, JSON.stringify({ quoteId })]);
+
+      await client.query('COMMIT;');
 
       return responsePayload;
     } catch (err) {

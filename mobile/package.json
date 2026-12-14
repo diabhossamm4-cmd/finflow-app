@@ -11,7 +11,7 @@
     "web": "expo start --web",
     "web:dev": "EXPO_PUBLIC_DEV_WEB=true EXPO_PUBLIC_API_URL=http://localhost:3000 expo start --web",
     "typecheck": "tsc --noEmit",
-    "test": "npx tsx --import ./tests/test-setup.mjs --test tests/*.test.ts"
+    "test": "tsx --import ./tests/test-setup.mjs --test tests/*.test.ts"
   },
   "dependencies": {
     "@expo/vector-icons": "^15.1.1",
@@ -35,6 +35,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-gesture-handler": "~3.3.0",
     "react-native-network-logger": "^3.0.0",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
@@ -48,6 +49,7 @@
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@types/react": "19.3.0",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   },
   "private": true

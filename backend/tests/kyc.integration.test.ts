@@ -743,11 +743,13 @@ test('Real PostgreSQL: 9. KYC Submission and Rejection generate in-app notificat
 
   // 2. Admin reject status -> creates KYC Verification Rejected notification
   await kycService.adminUpdateStatus(userId, 'REJECTED', 'Document scan was blurry');
+  await kycService.adminUpdateStatus(userId, 'REJECTED', 'Document scan was blurry');
 
   const rejectNotifRes = await pool.query(
     `SELECT * FROM notifications WHERE user_id = $1 AND title = 'KYC Verification Rejected';`,
     [userId]
   );
   assert.equal(rejectNotifRes.rows.length, 1, 'KYC Verification Rejected notification must be created');
-  assert.ok(rejectNotifRes.rows[0].message.includes('blurry'));
+  assert.equal(rejectNotifRes.rows[0].message.includes('blurry'), false);
+  assert.deepEqual(rejectNotifRes.rows[0].metadata, { kycStatus: 'REJECTED' });
 });

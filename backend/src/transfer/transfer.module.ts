@@ -7,9 +7,11 @@ import { KycLimitService } from '../kyc/services/kyc-limit.service.js';
 import { TransferController } from './controllers/transfer.controller.js';
 import { TransferService } from './services/transfer.service.js';
 import { PG_POOL } from '../database/database.module.js';
+import { NotificationsModule } from '../notifications/notifications.module.js';
+import { NotificationsService } from '../notifications/services/notifications.service.js';
 
 @Module({
-  imports: [AuthModule, KycModule],
+  imports: [AuthModule, KycModule, NotificationsModule],
   controllers: [TransferController],
   providers: [
     {
@@ -18,9 +20,10 @@ import { PG_POOL } from '../database/database.module.js';
         pool: any,
         ledgerService: PostgresLedgerService,
         passwordService: PasswordService,
-        kycLimitService: KycLimitService
-      ) => new TransferService(pool, ledgerService, passwordService, undefined, kycLimitService),
-      inject: [PG_POOL, PostgresLedgerService, PasswordService, KycLimitService]
+        kycLimitService: KycLimitService,
+        notificationsService: NotificationsService
+      ) => new TransferService(pool, ledgerService, passwordService, undefined, kycLimitService, notificationsService),
+      inject: [PG_POOL, PostgresLedgerService, PasswordService, KycLimitService, NotificationsService]
     }
   ],
   exports: [TransferService]

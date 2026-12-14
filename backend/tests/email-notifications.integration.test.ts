@@ -49,6 +49,11 @@ const usersController = new UsersController(authService);
 const notificationsService = new NotificationsService(pool);
 const notificationsController = new NotificationsController(notificationsService);
 
+test.after(async () => {
+  DevEmailDeliveryAdapter.clear();
+  await pool.end();
+});
+
 test('Milestone 3: 1. Full Email Verification Flow with single-use challenge & audit log', async () => {
   const ts = Date.now();
   const email = `verify_user_${ts}@finflow.local`;
@@ -246,7 +251,7 @@ test('Milestone 3: 2. Persistent In-App Notifications with deduplication and IDO
   assert.equal(aliceListFinal.notifications.every((n) => n.read === true), true);
 });
 
-test('Milestone 3: 3. Concurrent verification requests are serialized atomically per-account & deliver in-app notification', async () => {
+test('Milestone 3: 3. Concurrent verification requests deliver one code through the test adapter only', async () => {
   const ts = Date.now();
   const email = `concur_user_${ts}@finflow.local`;
 
@@ -277,17 +282,14 @@ test('Milestone 3: 3. Concurrent verification requests are serialized atomically
     assert.ok(rej.reason.message.includes('Please wait'), 'Rate limit message required');
   }
 
-  // 2. Verify in-app dev delivery: Mobile user receives code via notifications table
+  // 2. Verification codes must stay out of the authenticated notification feed.
   const notifList = await notificationsController.list(userReq);
-  const codeNotif = notifList.notifications.find((n) => n.title === 'Email Verification Code');
-  assert.ok(codeNotif, 'In-app notification for verification code must be delivered to mobile user');
-  assert.ok(codeNotif.message.includes('Your FinFlow verification code is'));
-  assert.ok(codeNotif.metadata && (codeNotif.metadata as any).code, 'Metadata should contain code for dev delivery');
+  const deliveredCode = DevEmailDeliveryAdapter.getLastChallenge(email);
+  assert.ok(deliveredCode);
+  assert.match(deliveredCode, /^\d{6}$/);
+  assert.deepEqual(notifList.notifications, []);
 
-  const deliveredCode = (codeNotif.metadata as any).code;
-  assert.match(deliveredCode, /^\d{6}$/, 'Delivered code must be 6 digits');
-
-  // 3. User submits the delivered code from notification -> verification succeeds
+  // 3. The code captured by the test adapter can confirm the challenge.
   const verifyRes = await authController.verifyEmail(userReq, { code: deliveredCode });
   assert.equal(verifyRes.success, true);
   assert.equal(verifyRes.emailVerified, true);

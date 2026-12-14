@@ -75,6 +75,12 @@ export function calculateBasisPointsFee(
   return fee > minimumFeeCents ? fee : minimumFeeCents;
 }
 
+/** Transfer fee of 0.5%, rounded half-up, with a 50 minor-unit minimum. */
+export function calculateTransferFee(amountCents: bigint): bigint {
+  const roundedFee = (amountCents * 50n + 5000n) / 10000n;
+  return roundedFee > 50n ? roundedFee : 50n;
+}
+
 /**
  * Addition of minor units.
  */

@@ -6,6 +6,8 @@ import { RegisterDto } from '../dto/register.dto.js';
 import { LoginDto } from '../dto/login.dto.js';
 import { RefreshTokenDto } from '../dto/refresh-token.dto.js';
 import { AuthResponseDto, RefreshResponseDto, SafeUser } from '../dto/auth-response.dto.js';
+import { AuditService } from '../../common/audit/audit.service.js';
+import { NotificationsService } from '../../notifications/services/notifications.service.js';
 
 export interface RequestMetadata {
   ipAddress?: string;
@@ -17,7 +19,9 @@ export class AuthService {
     private readonly pool: any,
     private readonly passwordService: PasswordService,
     private readonly tokenService: TokenService,
-    private readonly rateLimiter: RateLimiterService
+    private readonly rateLimiter: RateLimiterService,
+    private readonly auditService: AuditService = new AuditService(pool),
+    private readonly notificationsService: NotificationsService = new NotificationsService(pool)
   ) {}
 
   /**
@@ -86,6 +90,7 @@ export class AuthService {
         `, [customerAccountCode, `Customer ${curr} Wallet`, curr, walletId]);
       }
 
+      await this.auditService.log({ userId, action: 'USER_REGISTERED' }, client);
       await client.query('COMMIT;');
 
       return {
@@ -185,6 +190,7 @@ export class AuthService {
         VALUES (gen_random_uuid(), $1, $2, false, $3, NOW());
       `, [sessionId, tokenHash, refreshExpiresAt]);
 
+      await this.auditService.log({ userId: user.id, action: 'USER_LOGGED_IN' }, client);
       await client.query('COMMIT;');
 
       return {
@@ -271,6 +277,13 @@ export class AuthService {
           WHERE session_id = $1;
         `, [record.session_id]);
 
+        await this.auditService.log({ userId: record.user_id, action: 'SESSION_REVOKED_TOKEN_REUSE' }, client);
+        await this.notificationsService.createNotification(record.user_id, {
+          eventKey: `session_revoked_${record.session_id}`,
+          type: 'SECURITY',
+          title: 'Session Revoked',
+          message: 'A session was revoked after unusual sign-in activity.'
+        }, client);
         await client.query('COMMIT;');
 
         const err: any = new Error('UNAUTHORIZED: Refresh token reuse detected. Session has been revoked for security.');

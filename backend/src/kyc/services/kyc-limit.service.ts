@@ -22,7 +22,7 @@ export class KycLimitService {
    * Enforces server-side KYC transaction limits inside an active PostgreSQL transaction client.
    *
    * ATOMIC SEQUENCE:
-   * 1. Acquires row-level lock on users (SELECT ... FOR UPDATE) to serialize user transactions.
+   * 1. Acquires row-level lock on users (SELECT ... FOR NO KEY UPDATE) to serialize user transactions.
    * 2. Resolves server-side KYC tier (client input is NEVER trusted).
    * 3. Validates single-transaction limit.
    * 4. Queries rolling 24-hour and 30-day committed usage across transfers & exchanges.
@@ -56,7 +56,7 @@ export class KycLimitService {
 
     // 1. Acquire row-level lock on users to serialize concurrent transactions for this user
     const userRes = await client.query(
-      `SELECT id, kyc_status FROM users WHERE id = $1 FOR UPDATE;`,
+      `SELECT id, kyc_status FROM users WHERE id = $1 FOR NO KEY UPDATE;`,
       [userId]
     );
 

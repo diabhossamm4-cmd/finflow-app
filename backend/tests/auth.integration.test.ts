@@ -290,6 +290,13 @@ test('Real PostgreSQL: REFRESH TOKEN REUSE DETECTION revokes entire session fami
     assert.ok(err.message.includes('Session is revoked or expired'));
     return true;
   });
+
+  const alerts = await pool.query('SELECT type, metadata FROM notifications WHERE user_id = $1;', [userCheck.rows[0].id]);
+  assert.deepEqual(alerts.rows, [{ type: 'SECURITY', metadata: null }]);
+  const auditEvents = await pool.query('SELECT action FROM audit_logs WHERE user_id = $1 ORDER BY timestamp;', [userCheck.rows[0].id]);
+  assert.deepEqual(auditEvents.rows.map(({ action }) => action), [
+    'USER_REGISTERED', 'USER_LOGGED_IN', 'SESSION_REVOKED_TOKEN_REUSE'
+  ]);
 });
 
 test('Real PostgreSQL: Logout revokes session and blocks subsequent requests', async () => {

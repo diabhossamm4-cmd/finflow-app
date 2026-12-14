@@ -134,8 +134,8 @@ export default function TransferScreen() {
             accessibilityRole="button"
             accessibilityLabel="Switch to send money"
             onPress={() => setActiveTab('send')}
-            className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
-              activeTab === 'send' ? 'bg-indigo-600 shadow-sm' : 'bg-transparent'
+            className={`flex-1 py-2.5 items-center rounded-xl ${
+              activeTab === 'send' ? 'bg-indigo-600' : 'bg-transparent'
             }`}
           >
             <View className="flex-row items-center">
@@ -159,8 +159,8 @@ export default function TransferScreen() {
             accessibilityRole="button"
             accessibilityLabel="Switch to transfer history"
             onPress={() => setActiveTab('history')}
-            className={`flex-1 py-2.5 items-center rounded-xl transition-all ${
-              activeTab === 'history' ? 'bg-indigo-600 shadow-sm' : 'bg-transparent'
+            className={`flex-1 py-2.5 items-center rounded-xl ${
+              activeTab === 'history' ? 'bg-indigo-600' : 'bg-transparent'
             }`}
           >
             <View className="flex-row items-center">

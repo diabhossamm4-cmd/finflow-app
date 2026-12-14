@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import jwt from 'jsonwebtoken';
+import { resolveJwtSecret } from '../../config/jwt-secret.js';
 
 export interface JwtPayload {
   sub: string;       // User ID
@@ -16,7 +17,7 @@ export class TokenService {
   private readonly refreshExpiresDays: number = 7; // Refresh token 7 days
 
   constructor(secret?: string) {
-    this.jwtSecret = secret || process.env.JWT_SECRET || 'finflow_production_jwt_secret_key_change_in_env_2026';
+    this.jwtSecret = resolveJwtSecret(secret);
   }
 
   /**

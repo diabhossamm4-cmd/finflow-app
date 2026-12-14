@@ -18,7 +18,7 @@ export class TransactionsController {
   @ApiQuery({ name: 'type', required: false, enum: ['DEPOSIT', 'EXCHANGE', 'TRANSFER', 'TRANSFER_OUT', 'TRANSFER_IN'] })
   @ApiQuery({ name: 'direction', required: false, enum: ['INCOMING', 'OUTGOING'] })
   @ApiQuery({ name: 'currency', required: false, type: String })
-  @ApiQuery({ name: 'status', required: false, type: String })
+  @ApiQuery({ name: 'status', required: false, enum: ['PENDING', 'PROCESSING', 'COMPLETED', 'FAILED', 'CANCELLED', 'REVERSED'] })
   @ApiQuery({ name: 'from', required: false, type: String })
   @ApiQuery({ name: 'to', required: false, type: String })
   @ApiQuery({ name: 'limit', required: false, type: Number })
